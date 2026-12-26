@@ -1403,10 +1403,17 @@
 }
 
 .cp-dock-tab-hint .cp-kbd {
+  gap: 3px;
   transition:
     background-color var(--cp-duration-fast) ease,
     border-color var(--cp-duration-fast) ease,
     color var(--cp-duration-fast) ease;
+}
+
+.cp-dock-tab-arrow {
+  font-size: 1.2em;
+  line-height: 1;
+  transform: translateY(-0.04em);
 }
 
 .cp-dock-tab-hint:hover .cp-kbd {

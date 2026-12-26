@@ -824,7 +824,13 @@
       tabHintBtn.className = 'cp-dock-tab-hint';
       tabHintBtn.title = 'Press Tab to focus pinned tabs with arrow keys';
       tabHintBtn.setAttribute('aria-label', 'Toggle keyboard focus on pinned tabs dock');
-      tabHintBtn.appendChild(createKbd('Tab'));
+      const tabKbd = createKbd('Tab');
+      const tabArrow = document.createElement('span');
+      tabArrow.className = 'cp-dock-tab-arrow';
+      tabArrow.setAttribute('aria-hidden', 'true');
+      tabArrow.textContent = '→';
+      tabKbd.appendChild(tabArrow);
+      tabHintBtn.appendChild(tabKbd);
       tabHintBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         this._setDockFocus(!this.dockFocused, 0);
