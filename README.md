@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="store-assets/dart-icon.svg" alt="Dart - Command Palette" width="96" height="96" />
+<img src="assets/dart-icon.svg" alt="Dart - Command Palette" width="96" height="96" />
 
 # Dart - Command Palette
 
@@ -19,17 +19,18 @@ Keyboard-first Chrome command palette. Zero analytics, 100% local.
 </p>
 
 <p>
+  <a href="https://dart.juansemprun.dev/">Website</a> ·
   <a href="#installation">Install</a> ·
   <a href="#features">Features</a> ·
   <a href="#screenshots">Screenshots</a> ·
   <a href="#keyboard-shortcuts">Shortcuts</a> ·
   <a href="#privacy--permissions">Privacy</a> ·
-  <a href="#architecture--design-system">Architecture</a>
+  <a href="#architecture">Architecture</a>
 </p>
 
 <br />
 
-<img src="store-assets/screenshots/01-hero-fuzzy-search.png" alt="Dart - Command Palette fuzzy search overlay" width="100%" />
+<img src="assets/screenshots/01-hero-fuzzy-search.png" alt="Dart - Command Palette fuzzy search overlay" width="100%" />
 
 </div>
 
@@ -53,24 +54,24 @@ Keyboard-first Chrome command palette. Zero analytics, 100% local.
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="store-assets/screenshots/02-pinned-tabs-dock.png" alt="Pinned Tabs Dock" width="100%" />
+      <img src="assets/screenshots/02-pinned-tabs-dock.png" alt="Pinned Tabs Dock" width="100%" />
       <br />
       <sub><strong>Pinned Tabs Dock</strong> — Keep pinned tabs out of search clutter; press <code>Tab</code> then <code>←</code> / <code>→</code></sub>
     </td>
     <td align="center" width="50%">
-      <img src="store-assets/screenshots/03-action-panel.png" alt="Complementary Shortcuts Action Panel" width="100%" />
+      <img src="assets/screenshots/03-action-panel.png" alt="Complementary Shortcuts Action Panel" width="100%" />
       <br />
       <sub><strong>Complementary Shortcuts</strong> — Run any tab action via <code>Ctrl+K</code> / <code>Cmd+K</code> (including <code>Alt+C</code> &amp; <code>Alt+Shift+D</code>)</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="store-assets/screenshots/04-sleep-tabs.png" alt="Safe Native Tab Sleeping" width="100%" />
+      <img src="assets/screenshots/04-sleep-tabs.png" alt="Safe Native Tab Sleeping" width="100%" />
       <br />
       <sub><strong>Safe Native Tab Sleeping</strong> — Free memory while keeping active, pinned, and audio tabs untouched</sub>
     </td>
     <td align="center" width="50%">
-      <img src="store-assets/screenshots/05-themes-everywhere.png" alt="Auto Dark and Light Themes" width="100%" />
+      <img src="assets/screenshots/05-themes-everywhere.png" alt="Auto Dark and Light Themes" width="100%" />
       <br />
       <sub><strong>Everywhere in Chrome</strong> — Auto Dark &amp; Light overlay plus matching toolbar view on <code>chrome://</code> pages</sub>
     </td>
@@ -135,11 +136,11 @@ git clone https://github.com/juansemprun/dart-command-palette.git
 | `activeTab` | Temporary access to the current tab only when you trigger Dart, avoiding broad `<all_urls>` host permissions. |
 | `scripting` | Inject the Shadow DOM overlay on demand when invoked, avoiding always-on `content_scripts`. |
 
-Read the full **[Privacy Policy](https://juansemprun.github.io/dart-command-palette/privacy.html)**.
+Read the full **[Privacy Policy](https://dart.juansemprun.dev/privacy)**.
 
 ---
 
-## Architecture & Design System
+## Architecture
 
 Dart is built with **Manifest V3** and plain ES2022+ JavaScript + CSS (zero bundlers, zero runtime dependencies):
 
@@ -157,19 +158,9 @@ dart-command-palette/
 │   ├── popup.html                # Fallback UI shell for restricted Chrome pages
 │   └── popup.js                  # Popup bootstrapper
 ├── icons/                        # 16px, 48px, 128px PNG icons
-├── scripts/
-│   └── package-extension.sh      # Pre-flight validator & runtime-only ZIP packager
-├── DESIGN.md                     # Dart Glass design system specification
-└── docs/
-    ├── architecture.md           # Visual architecture guide (with animated SVGs)
-    ├── decisions.md              # Indexed architectural decisions log (DEC-001+)
-    ├── design-system.html        # Living design system showcase
-    └── index.html                # Interactive step-by-step architecture playground
+└── scripts/
+    └── package-extension.sh      # Pre-flight validator & runtime-only ZIP packager
 ```
-
-- **[Visual Architecture Guide](docs/architecture.md)** — Animated SVG diagrams covering on-demand injection, Shadow DOM CSS isolation, and the shared UI message loop.
-- **[Dart Glass Design System](DESIGN.md)** — Full visual specification, tokens, and motion guidelines (plus interactive [Design System Showcase](docs/design-system.html)).
-- **[Architectural Decisions Log](docs/decisions.md)** — Indexed decision history (`DEC-001`–`DEC-010`).
 
 ---
 
@@ -182,4 +173,10 @@ To validate the extension manifest/assets and build a clean runtime-only ZIP loc
 # -> dist/dart-command-palette-v<version>.zip
 ```
 
-Pushing a version tag matching `manifest.json` (e.g. `git tag -a v1.2.0 -m "Release v1.2.0" && git push origin v1.2.0`) automatically runs the GitHub Actions release workflow, validates the build, and publishes a GitHub Release with the packaged `.zip` and `SHA256SUMS.txt`.
+Pushing a version tag matching `manifest.json` (e.g. `git tag -a v1.2.1 -m "Release v1.2.1" && git push origin v1.2.1`) automatically runs the GitHub Actions release workflow, validates the build, and publishes a GitHub Release with the packaged `.zip` and `SHA256SUMS.txt`.
+
+---
+
+## License
+
+Open source under the [MIT License](LICENSE).
