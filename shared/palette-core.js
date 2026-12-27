@@ -1556,7 +1556,7 @@
         return;
       }
 
-      // Navigation when Action Panel is open
+      // Navigation & shortcuts when Action Panel is open
       if (this.actionPanelOpen) {
         if (key === 'ArrowDown' || (e.ctrlKey && lower === 'n')) {
           e.preventDefault();
@@ -1570,6 +1570,15 @@
         }
         if (key === 'Enter') {
           e.preventDefault();
+          const item = this._getSelectedItem();
+          if (e.shiftKey && item?.kind === 'navigate' && item.action === 'OPEN_URL') {
+            const openCurrent = this.panelActions.find((a) => a.id === 'open-current');
+            if (openCurrent && !openCurrent.disabled) {
+              this.closeActionPanel();
+              openCurrent.run();
+            }
+            return;
+          }
           const act = this.panelActions[this.panelSelectedIndex];
           if (act && !act.disabled) {
             this.closeActionPanel();
@@ -1577,6 +1586,7 @@
           }
           return;
         }
+        this._handleTabShortcut(e, mod);
         return;
       }
 
@@ -1636,46 +1646,64 @@
       }
 
       // Complementary Tab Shortcuts (Alt+W, Alt+S, Alt+P, Alt+M, Alt+C, Alt+Shift+D)
-      if (e.altKey && !mod) {
-        const code = e.code;
-        const item = this._getSelectedItem();
-        if (item?.kind === 'tab') {
-          if (!e.shiftKey) {
-            if (code === 'KeyW') {
-              e.preventDefault();
-              const row = this.dom.list.querySelector(`.cp-item[data-index="${this.selectedIndex}"]`);
-              this._executeTabAction('CLOSE_TAB', item.tab, row);
-              return;
-            }
-            if (code === 'KeyS') {
-              e.preventDefault();
-              this._executeTabAction('SLEEP_TAB', item.tab);
-              return;
-            }
-            if (code === 'KeyP') {
-              e.preventDefault();
-              this._executeTabAction('TOGGLE_PIN', item.tab);
-              return;
-            }
-            if (code === 'KeyM') {
-              e.preventDefault();
-              this._executeTabAction('TOGGLE_MUTE', item.tab);
-              return;
-            }
-            if (code === 'KeyC') {
-              e.preventDefault();
-              if (e.repeat) return;
-              this._copyUrl(item.tab.url);
-              return;
-            }
-          } else if (code === 'KeyD') {
-            e.preventDefault();
-            if (e.repeat) return;
-            this._executeTabAction('DUPLICATE_TAB', item.tab);
-            return;
-          }
+      this._handleTabShortcut(e, mod);
+    }
+
+    _handleTabShortcut(e, mod) {
+      if (!e.altKey || mod) return false;
+      const item = this._getSelectedItem();
+      if (item?.kind !== 'tab') return false;
+
+      const code = e.code;
+      if (!e.shiftKey) {
+        if (code === 'KeyW') {
+          e.preventDefault();
+          this.closeActionPanel();
+          const row = this.dockFocused
+            ? null
+            : this.dom.list.querySelector(`.cp-item[data-index="${this.selectedIndex}"]`);
+          this._executeTabAction('CLOSE_TAB', item.tab, row);
+          return true;
         }
+        if (code === 'KeyS') {
+          e.preventDefault();
+          if (this.actionPanelOpen && (item.tab.active || item.tab.discarded)) {
+            return true;
+          }
+          this.closeActionPanel();
+          this._executeTabAction('SLEEP_TAB', item.tab);
+          return true;
+        }
+        if (code === 'KeyP') {
+          e.preventDefault();
+          if (e.repeat) return true;
+          this.closeActionPanel();
+          this._executeTabAction('TOGGLE_PIN', item.tab);
+          return true;
+        }
+        if (code === 'KeyM') {
+          e.preventDefault();
+          if (e.repeat) return true;
+          this.closeActionPanel();
+          this._executeTabAction('TOGGLE_MUTE', item.tab);
+          return true;
+        }
+        if (code === 'KeyC') {
+          e.preventDefault();
+          if (e.repeat) return true;
+          this.closeActionPanel();
+          this._copyUrl(item.tab.url);
+          return true;
+        }
+      } else if (code === 'KeyD') {
+        e.preventDefault();
+        if (e.repeat) return true;
+        this.closeActionPanel();
+        this._executeTabAction('DUPLICATE_TAB', item.tab);
+        return true;
       }
+
+      return false;
     }
   }
 
