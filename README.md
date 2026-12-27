@@ -4,8 +4,8 @@
 
 # Dart - Command Palette
 
-**Keyboard-first command palette for Google Chrome.**<br />
-Fuzzy-search, switch, pin, mute, close, and sleep browser tabs in seconds — without touching the mouse.
+**Your browser tabs, one keystroke away.**<br />
+Keyboard-first Chrome command palette. Zero analytics, 100% local.
 
 <p>
   <a href="https://chromewebstore.google.com/detail/dart-command-palette/mpibmmkcpchmcilddoafibmnfeojmcbg">
@@ -37,12 +37,12 @@ Fuzzy-search, switch, pin, mute, close, and sleep browser tabs in seconds — wi
 
 ## Features
 
-- **Instant Fuzzy Search** — Real-time scoring and match highlighting across open tab titles, domains, and built-in commands across all Chrome windows.
-- **Floating Pinned Tabs Dock** — Quick-access floating dock below the palette for up to 8 pinned tabs, with `Tab` + arrow keyboard navigation, native `Ctrl/Cmd+1–8` shortcut hints, and click / `Shift+Click` / right-click actions.
-- **Contextual Action Panel (`Ctrl+K` / `Cmd+K`)** — Open a keyboard-driven action menu for any highlighted tab to switch, sleep, pin, mute, duplicate, copy URL, or close it in place.
-- **Smart Native Tab Sleeping** — Free memory instantly with Chrome's native `chrome.tabs.discard` (`Alt+S` or **Sleep All Other Tabs**). Automatically protects active, pinned, audible, and already-discarded tabs while preserving scroll position and history.
+- **Cross-Window Fuzzy Search** — Jump to any tab by title or domain across every open Chrome window, with real-time scoring and match highlighting.
+- **Pinned Tabs Dock** — Pinned tabs stay in a dedicated floating dock below the palette instead of cluttering your search results. Press `Tab` and move across with arrow keys, with native `Ctrl/Cmd+1–8` shortcut hints.
+- **Complementary Shortcuts (`Ctrl+K` / `Cmd+K`)** — Fills the gaps Chrome leaves unbound without overriding native `Ctrl/Cmd+1–8`. Switch, sleep, pin, mute, duplicate, copy URL, or close any tab from one keyboard-driven Action Panel.
+- **Safe Native Tab Sleeping** — Puts idle tabs to sleep using Chrome's built-in `chrome.tabs.discard` to free memory. Bulk sleep keeps your active, pinned, and audio tabs untouched.
 - **Quick URL & Search Navigation** — Type any domain or local address (`github.com`, `localhost:3000`, `https://...`) to open it directly (`Enter` for new tab, `Shift+Enter` for current tab), or press `Enter` on any query to search Google.
-- **Hybrid Native UI Everywhere** — Renders as an isolated Shadow DOM glassmorphic overlay (`z-index: 2147483647`) on standard web pages and seamlessly falls back to the extension popup on Chrome-restricted pages (`chrome://`, New Tab, Chrome Web Store).
+- **Everywhere in Chrome** — Opens cleanly right over any webpage without changing its layout (`z-index: 2147483647` Shadow DOM overlay) and switches to a matching toolbar view on restricted `chrome://` pages.
 - **Auto Dark & Light Glass** — Follows your system `prefers-color-scheme` and respects `prefers-reduced-motion` and `prefers-reduced-transparency`.
 - **Zero Build Step & Zero Background Overhead** — Pure Vanilla ES2022+ JS + CSS with on-demand script injection. Nothing runs on your tabs until you press the shortcut.
 
@@ -53,26 +53,26 @@ Fuzzy-search, switch, pin, mute, close, and sleep browser tabs in seconds — wi
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="store-assets/screenshots/02-action-panel.png" alt="Contextual Action Panel" width="100%" />
+      <img src="store-assets/screenshots/02-pinned-tabs-dock.png" alt="Pinned Tabs Dock" width="100%" />
       <br />
-      <sub><strong>Contextual Action Panel</strong> — Run any tab action via <code>Ctrl+K</code> / <code>Cmd+K</code></sub>
+      <sub><strong>Pinned Tabs Dock</strong> — Keep pinned tabs out of search clutter; press <code>Tab</code> then <code>←</code> / <code>→</code></sub>
     </td>
     <td align="center" width="50%">
-      <img src="store-assets/screenshots/03-sleep-tabs.png" alt="Native Tab Sleeping" width="100%" />
+      <img src="store-assets/screenshots/03-action-panel.png" alt="Complementary Shortcuts Action Panel" width="100%" />
       <br />
-      <sub><strong>Native Tab Sleeping</strong> — Discard inactive tabs safely while protecting pinned &amp; audible tabs</sub>
+      <sub><strong>Complementary Shortcuts</strong> — Run any tab action via <code>Ctrl+K</code> / <code>Cmd+K</code> (including <code>Alt+C</code> &amp; <code>Alt+Shift+D</code>)</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="store-assets/screenshots/04-quick-url-search.png" alt="Quick URL and Search Navigation" width="100%" />
+      <img src="store-assets/screenshots/04-sleep-tabs.png" alt="Safe Native Tab Sleeping" width="100%" />
       <br />
-      <sub><strong>Quick URL &amp; Search</strong> — Jump straight to domains, <code>localhost</code>, or Google Search</sub>
+      <sub><strong>Safe Native Tab Sleeping</strong> — Free memory while keeping active, pinned, and audio tabs untouched</sub>
     </td>
     <td align="center" width="50%">
       <img src="store-assets/screenshots/05-themes-everywhere.png" alt="Auto Dark and Light Themes" width="100%" />
       <br />
-      <sub><strong>Dark &amp; Light Glass</strong> — Matches your OS theme and works even on restricted Chrome pages</sub>
+      <sub><strong>Everywhere in Chrome</strong> — Auto Dark &amp; Light overlay plus matching toolbar view on <code>chrome://</code> pages</sub>
     </td>
   </tr>
 </table>
@@ -127,7 +127,7 @@ git clone https://github.com/juansemprun/dart-command-palette.git
 
 ## Privacy & Permissions
 
-**Dart collects zero data.** There is no analytics, no telemetry, no remote server, no `fetch()`/`XMLHttpRequest`, and no `chrome.storage`. Open tab titles and URLs are read strictly in local memory while the palette is open.
+**Honest permissions, zero telemetry.** There are no tracking scripts, no analytics, no accounts, and zero network requests (`fetch()` / `XMLHttpRequest` / `chrome.storage`). Open tab titles and URLs are read strictly in local browser memory while the palette is open and discarded immediately when you close it.
 
 | Permission | Why it is needed |
 | :--- | :--- |

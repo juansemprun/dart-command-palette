@@ -73,7 +73,7 @@
       position: relative;
       z-index: 2;
       width: 100%;
-      padding: 46px 72px 26px;
+      padding: 36px 72px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -90,6 +90,7 @@
       width: 44px;
       height: 44px;
       display: block;
+      flex: none;
     }
 
     .brand-eyebrow {
@@ -103,7 +104,7 @@
 
     .shot-title {
       margin: 0;
-      font-size: 36px;
+      font-size: 35px;
       font-weight: 700;
       letter-spacing: -0.028em;
       line-height: 1.12;
@@ -111,8 +112,8 @@
     }
 
     .shot-sub {
-      margin: 6px 0 0;
-      font-size: 16px;
+      margin: 5px 0 0;
+      font-size: 15.5px;
       color: #94a3b8;
       font-weight: 400;
     }
@@ -154,7 +155,7 @@
       position: relative;
       z-index: 2;
       width: 1080px;
-      height: 580px;
+      height: 600px;
       border-radius: 18px;
       border: 1px solid rgba(255, 255, 255, 0.12);
       background: linear-gradient(180deg, rgba(30, 34, 46, 0.72) 0%, rgba(16, 18, 26, 0.88) 100%);
@@ -214,7 +215,7 @@
       display: flex;
       align-items: flex-start;
       justify-content: center;
-      padding-top: 34px;
+      padding-top: 28px;
       background:
         radial-gradient(500px 260px at 20% 25%, rgba(255, 99, 99, 0.09), transparent 70%),
         radial-gradient(500px 260px at 80% 75%, rgba(56, 189, 248, 0.08), transparent 70%),
@@ -255,23 +256,63 @@
       position: relative;
       z-index: 3;
       width: 660px;
+      --cp-window-max-h: 416px;
     }
 
-    .palette-mount .cp-root {
-      position: static !important;
-      inset: auto !important;
-      display: block !important;
-      background: transparent !important;
-      backdrop-filter: none !important;
-      padding: 0 !important;
+    .palette-mount .cp-stage,
+    .split-palette-mount .cp-stage,
+    .marquee-palette-mount .cp-stage {
+      width: 100%;
+      max-width: none;
     }
 
-    .palette-mount .cp-panel {
-      width: 100% !important;
-      max-width: none !important;
-      margin: 0 !important;
+    .palette-mount .cp-window,
+    .split-palette-mount .cp-window,
+    .marquee-palette-mount .cp-window {
+      width: 100%;
+      max-width: none;
       opacity: 1 !important;
       transform: none !important;
+    }
+
+    .palette-mount .cp-window {
+      height: 416px !important;
+      max-height: 416px !important;
+    }
+
+    .palette-mount.dock-spotlight .cp-window {
+      height: 392px !important;
+      max-height: 392px !important;
+    }
+
+    .palette-mount.dock-spotlight .cp-dock {
+      margin-top: 26px;
+    }
+
+    .split-palette-mount .cp-window {
+      height: 396px !important;
+      max-height: 396px !important;
+    }
+
+    .marquee-palette-mount .cp-window {
+      height: 382px !important;
+      max-height: 382px !important;
+    }
+
+    .palette-mount .cp-dock,
+    .split-palette-mount .cp-dock,
+    .marquee-palette-mount .cp-dock {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+
+    /* Show subtle focus halo around dock in Scene 02 */
+    .dock-spotlight .cp-dock {
+      box-shadow:
+        0 0 0 1px rgba(255, 122, 107, 0.45),
+        0 0 28px rgba(255, 99, 99, 0.22),
+        var(--cp-shadow),
+        var(--cp-inner-glow) !important;
     }
 
     /* Scene 05: Split Dual Theme */
@@ -279,18 +320,18 @@
       position: relative;
       z-index: 2;
       width: 1160px;
-      height: 580px;
+      height: 590px;
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 28px;
       align-items: start;
-      padding-top: 8px;
+      padding-top: 6px;
     }
 
     .theme-card {
       border-radius: 18px;
-      padding: 20px;
-      height: 556px;
+      padding: 18px 20px 20px;
+      height: 572px;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -315,6 +356,7 @@
       justify-content: space-between;
       font-size: 13px;
       font-weight: 600;
+      flex: none;
     }
 
     .dark-card .theme-card-header { color: #e2e8f0; }
@@ -339,21 +381,7 @@
 
     .split-palette-mount {
       width: 100%;
-    }
-
-    .split-palette-mount .cp-root {
-      position: static !important;
-      display: block !important;
-      background: transparent !important;
-      padding: 0 !important;
-    }
-
-    .split-palette-mount .cp-panel {
-      width: 100% !important;
-      max-width: none !important;
-      margin: 0 !important;
-      opacity: 1 !important;
-      transform: none !important;
+      --cp-window-max-h: 392px;
     }
 
     /* Small Promo Tile: 440x280 */
@@ -362,7 +390,7 @@
       height: 280px;
       position: relative;
       overflow: hidden;
-      padding: 26px 28px;
+      padding: 22px 26px 20px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -375,47 +403,57 @@
     .promo-small-top {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 13px;
     }
 
     .promo-small-top img {
-      width: 58px;
-      height: 58px;
+      width: 52px;
+      height: 52px;
       display: block;
+      flex: none;
     }
 
     .promo-small h1 {
       margin: 0;
-      font-size: 30px;
+      font-size: 28px;
       font-weight: 800;
       letter-spacing: -0.03em;
       color: #ffffff;
-      line-height: 1.05;
+      line-height: 1.04;
     }
 
     .promo-small p {
       margin: 4px 0 0;
-      font-size: 14px;
+      font-size: 13px;
       color: #cbd5e1;
       font-weight: 500;
+      line-height: 1.25;
+    }
+
+    .mini-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
     }
 
     .mini-palette {
+      width: 100%;
       border-radius: 12px;
       background: rgba(24, 27, 36, 0.92);
       border: 1px solid rgba(255, 255, 255, 0.14);
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
-      padding: 12px 14px;
+      padding: 11px 13px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
 
     .mini-input {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-bottom: 9px;
+      padding-bottom: 8px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       font-size: 13px;
       color: #f1f5f9;
@@ -454,13 +492,38 @@
       font-size: 11px;
     }
 
+    .mini-dock {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: rgba(24, 27, 36, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .mini-dock-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: #94a3b8;
+      letter-spacing: 0.02em;
+    }
+
+    .mini-dock img {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      display: block;
+    }
+
     /* Marquee Promo Tile: 1400x560 */
     .promo-marquee {
       width: 1400px;
       height: 560px;
       position: relative;
       overflow: hidden;
-      padding: 0 64px;
+      padding: 0 60px;
       display: grid;
       grid-template-columns: 520px 1fr;
       align-items: center;
@@ -498,8 +561,8 @@
     }
 
     .marquee-brand img {
-      width: 64px;
-      height: 64px;
+      width: 60px;
+      height: 60px;
     }
 
     .marquee-brand-tag {
@@ -512,16 +575,16 @@
 
     .marquee-title {
       margin: 0;
-      font-size: 52px;
+      font-size: 48px;
       font-weight: 800;
       letter-spacing: -0.035em;
-      line-height: 1.04;
+      line-height: 1.05;
       color: #ffffff;
     }
 
     .marquee-desc {
       margin: 0;
-      font-size: 20px;
+      font-size: 18.5px;
       line-height: 1.45;
       color: #cbd5e1;
     }
@@ -530,7 +593,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      margin-top: 4px;
+      margin-top: 2px;
     }
 
     .marquee-pill {
@@ -552,23 +615,8 @@
     }
 
     .marquee-palette-mount {
-      width: 680px;
+      width: 660px;
       filter: drop-shadow(0 32px 64px rgba(0, 0, 0, 0.65));
-    }
-
-    .marquee-palette-mount .cp-root {
-      position: static !important;
-      display: block !important;
-      background: transparent !important;
-      padding: 0 !important;
-    }
-
-    .marquee-palette-mount .cp-panel {
-      width: 100% !important;
-      max-width: none !important;
-      margin: 0 !important;
-      opacity: 1 !important;
-      transform: none !important;
     }
   </style>
 </head>
@@ -577,15 +625,64 @@
 
   <script src="../shared/palette-core.js"></script>
   <script>
+    const svgIcon = (bg, fg, body) =>
+      'data:image/svg+xml,' + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">` +
+        `<rect width="32" height="32" rx="7" fill="${bg}"/>` +
+        `<g fill="${fg}">${body}</g></svg>`
+      );
+
+    const FAVICONS = {
+      gmail: svgIcon('#1e293b', '#ea4335',
+        `<rect x="6" y="9" width="20" height="14" rx="2" fill="#ffffff"/>` +
+        `<path d="M6 10l10 7 10-7v2.4l-10 7-10-7z" fill="#ea4335"/>` +
+        `<path d="M6 9h2.8v14H6z" fill="#4285f4"/>` +
+        `<path d="M23.2 9H26v14h-2.8z" fill="#34a853"/>`),
+      github: svgIcon('#18181b', '#f8fafc',
+        `<path d="M16 6a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.56 9.56 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 16 6z"/>`),
+      figma: svgIcon('#1e1e2e', '#ffffff',
+        `<circle cx="13" cy="9" r="3.5" fill="#f24e1e"/>` +
+        `<circle cx="19" cy="9" r="3.5" fill="#ff7262"/>` +
+        `<circle cx="13" cy="16" r="3.5" fill="#a259ff"/>` +
+        `<circle cx="19" cy="16" r="3.5" fill="#1abcfe"/>` +
+        `<circle cx="13" cy="23" r="3.5" fill="#0acf83"/>`),
+      notion: svgIcon('#f8fafc', '#111827',
+        `<path d="M9 9h4.2l5.8 9.2V9H22v14h-4l-6-9.5V23H9V9z"/>`),
+      chrome: svgIcon('#0f172a', '#ffffff',
+        `<circle cx="16" cy="16" r="9.5" fill="#4285f4"/>` +
+        `<path d="M16 6.5a9.5 9.5 0 0 1 8.2 4.7H16a4.8 4.8 0 0 0-4.1 2.3L7.8 9.2A9.5 9.5 0 0 1 16 6.5z" fill="#ea4335"/>` +
+        `<path d="M16 25.5a9.5 9.5 0 0 1-8.2-14.3l4.1 7.1a4.8 4.8 0 0 0 4.1 2.5z" fill="#34a853"/>` +
+        `<path d="M24.2 11.2a9.5 9.5 0 0 1-8.2 14.3l4.1-7.1a4.8 4.8 0 0 0 0-4.8z" fill="#fbbc04"/>` +
+        `<circle cx="16" cy="16" r="3.6" fill="#4285f4" stroke="#ffffff" stroke-width="1.6"/>`),
+      music: svgIcon('#dc2626', '#ffffff',
+        `<circle cx="16" cy="16" r="8" fill="none" stroke="#ffffff" stroke-width="2"/>` +
+        `<path d="M13.5 11.8l7 4.2-7 4.2z"/>`),
+      mdn: svgIcon('#111827', '#60a5fa',
+        `<path d="M8 22V10l4 5 4-5v12h-2.5v-7.2L12 16.8l-1.5-2V22H8zm10.5 0V10H24v2.3h-3v2.5h2.5v2.3H21V22h-2.5z"/>`),
+      linear: svgIcon('#1e1b4b', '#818cf8',
+        `<circle cx="16" cy="16" r="8.5" fill="none" stroke="#818cf8" stroke-width="2.2"/>` +
+        `<path d="M9.5 18.5l8 8M9.8 14l10.2 10.2M12.5 10.5l9 9" stroke="#c7d2fe" stroke-width="1.8"/>`),
+      stripe: svgIcon('#635bff', '#ffffff',
+        `<path d="M15.8 13.6c0-.8.7-1.1 1.7-1.1 1.5 0 3.4.5 4.9 1.3V9.6c-1.6-.6-3.2-.9-4.9-.9-4 0-6.7 2.1-6.7 5.6 0 5.5 7.5 4.6 7.5 7 0 .9-.8 1.2-1.9 1.2-1.7 0-3.8-.7-5.5-1.6v4.3c1.9.8 3.8 1.2 5.5 1.2 4.1 0 6.9-2 6.9-5.6-.1-5.9-7.5-4.9-7.5-7.2z"/>`),
+      localhost: svgIcon('#0f172a', '#10b981',
+        `<path d="M10.5 11.5l-4.5 4.5 4.5 4.5M21.5 11.5l4.5 4.5-4.5 4.5M18 9.5l-4 13" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`)
+    };
+
     const SAMPLE_TABS = [
-      { id: 1, title: 'Design System — Component Tokens', url: 'https://figma.com/file/dart-design-system', active: true, pinned: true, audible: false, muted: false, discarded: false, currentWindow: true },
-      { id: 2, title: 'Pull Request #142 · Fuzzy Search Scoring', url: 'https://github.com/acme/web-app/pull/142', active: false, pinned: false, audible: false, muted: false, discarded: false, currentWindow: true },
-      { id: 3, title: 'Q4 Launch Roadmap & Milestones', url: 'https://linear.app/team/roadmap', active: false, pinned: false, audible: false, muted: false, discarded: false, currentWindow: true },
-      { id: 4, title: 'Lo-Fi Focus Beats · Live Radio', url: 'https://music.youtube.com/watch?v=focus', active: false, pinned: false, audible: true, muted: false, discarded: false, currentWindow: true },
-      { id: 5, title: 'Chrome Extensions Architecture Docs', url: 'https://developer.chrome.com/docs/extensions', active: false, pinned: false, audible: false, muted: false, discarded: true, currentWindow: true },
-      { id: 6, title: 'Stripe Billing API Reference', url: 'https://docs.stripe.com/api/subscriptions', active: false, pinned: false, audible: false, muted: false, discarded: true, currentWindow: true },
-      { id: 7, title: 'Design Critique Notes — Sprint 14', url: 'https://notion.so/design-critique-sprint-14', active: false, pinned: false, audible: false, muted: false, discarded: true, currentWindow: false },
-      { id: 8, title: 'Localhost Dev Preview (Port 3000)', url: 'http://localhost:3000/dashboard', active: false, pinned: false, audible: false, muted: false, discarded: false, currentWindow: true }
+      // 4 pinned tabs in the floating dock
+      { id: 101, index: 0, title: 'Gmail — Product Updates', url: 'https://mail.google.com/mail/u/0/#inbox', favIconUrl: FAVICONS.gmail, active: false, pinned: true, audible: false, muted: false, discarded: false, currentWindow: true },
+      { id: 102, index: 1, title: 'juansemprun/dart-command-palette', url: 'https://github.com/juansemprun/dart-command-palette', favIconUrl: FAVICONS.github, active: false, pinned: true, audible: false, muted: false, discarded: false, currentWindow: true },
+      { id: 103, index: 2, title: 'Figma — Dart Glass System', url: 'https://figma.com/file/dart-glass-system', favIconUrl: FAVICONS.figma, active: true, pinned: true, audible: false, muted: false, discarded: false, currentWindow: true },
+      { id: 104, index: 3, title: 'Notion — Launch Checklist', url: 'https://notion.so/dart-launch-checklist', favIconUrl: FAVICONS.notion, active: false, pinned: true, audible: false, muted: false, discarded: false, currentWindow: true },
+
+      // Open tabs shown in the main search list
+      { id: 1, index: 4, title: 'Chrome Extensions Manifest V3 Reference', url: 'https://developer.chrome.com/docs/extensions', favIconUrl: FAVICONS.chrome, active: false, pinned: false, audible: false, muted: false, discarded: false, currentWindow: true },
+      { id: 2, index: 5, title: 'Pull Request #142 · Fuzzy Search Scoring', url: 'https://github.com/acme/web-app/pull/142', favIconUrl: FAVICONS.github, active: false, pinned: false, audible: false, muted: false, discarded: false, currentWindow: true },
+      { id: 3, index: 6, title: 'Lo-fi Beats to Ship Extensions To', url: 'https://music.youtube.com/watch?v=focus', favIconUrl: FAVICONS.music, active: false, pinned: false, audible: true, muted: false, discarded: false, currentWindow: true },
+      { id: 4, index: 7, title: 'MDN Web Docs — Shadow DOM & backdrop-filter', url: 'https://developer.mozilla.org/en-US/docs/Web/API/ShadowRoot', favIconUrl: FAVICONS.mdn, active: false, pinned: false, audible: false, muted: false, discarded: true, currentWindow: true },
+      { id: 5, index: 8, title: 'Linear — Dart v1.2 Release Cycle', url: 'https://linear.app/team/dart-release', favIconUrl: FAVICONS.linear, active: false, pinned: false, audible: false, muted: false, discarded: true, currentWindow: false },
+      { id: 6, index: 9, title: 'Stripe Billing API Reference', url: 'https://docs.stripe.com/api/subscriptions', favIconUrl: FAVICONS.stripe, active: false, pinned: false, audible: false, muted: false, discarded: true, currentWindow: false },
+      { id: 7, index: 10, title: 'Localhost Dev Preview (Port 4322)', url: 'http://localhost:4322/', favIconUrl: FAVICONS.localhost, active: false, pinned: false, audible: false, muted: false, discarded: false, currentWindow: true }
     ];
 
     function makeBrowserFrame(urlText, mountEl) {
@@ -635,7 +732,15 @@
       return header;
     }
 
-    async function mountPalette(container, { theme = 'dark', query = '', selectIndex = 0, openActions = false, toast = null, tabs = SAMPLE_TABS }) {
+    async function mountPalette(container, {
+      theme = 'dark',
+      query = '',
+      selectIndex = 0,
+      openActions = false,
+      focusDockIndex = null,
+      toast = null,
+      tabs = SAMPLE_TABS
+    }) {
       const wrap = document.createElement('div');
       wrap.setAttribute('data-theme', theme);
       container.appendChild(wrap);
@@ -661,8 +766,15 @@
       if (openActions) {
         ui.openActionPanel();
       }
+      if (focusDockIndex !== null) {
+        ui._setDockFocus(true, focusDockIndex);
+      }
       if (toast) {
         ui.showToast(toast);
+        if (ui.toastTimer) {
+          clearTimeout(ui.toastTimer);
+          ui.toastTimer = null;
+        }
       }
       return ui;
     }
@@ -675,27 +787,46 @@
           el.className = 'cws-shot';
           el.appendChild(makeHeader({
             eyebrow: 'Dart - Command Palette',
-            title: 'Find any tab in a keystroke',
-            sub: 'Instant fuzzy search across titles, domains, and windows.',
+            title: 'Your browser tabs, one keystroke away.',
+            sub: 'Cross-window fuzzy search, quick URLs, and zero analytics — 100% local.',
             keys: ['⌘', '⇧', 'K']
           }));
           const mount = document.createElement('div');
           mount.className = 'palette-mount';
-          el.appendChild(makeBrowserFrame('figma.com/file/dart-design-system', mount));
+          el.appendChild(makeBrowserFrame('developer.chrome.com/docs/extensions', mount));
           parent.appendChild(el);
-          await mountPalette(mount, { query: 'des', selectIndex: 0 });
+          await mountPalette(mount, { query: 'd', selectIndex: 0 });
           return el;
         }
       },
       '02': {
-        label: '02-action-panel.png (1280×800)',
+        label: '02-pinned-tabs-dock.png (1280×800)',
         async render(parent) {
           const el = document.createElement('div');
           el.className = 'cws-shot';
           el.appendChild(makeHeader({
-            eyebrow: 'Contextual Action Panel',
+            eyebrow: 'Pinned Tabs Dock',
+            title: 'Pinned tabs in their own floating dock',
+            sub: 'Keep pinned tabs out of search clutter. Press Tab and move across with arrow keys.',
+            keys: ['Tab', '←', '→']
+          }));
+          const mount = document.createElement('div');
+          mount.className = 'palette-mount dock-spotlight';
+          el.appendChild(makeBrowserFrame('github.com/juansemprun/dart-command-palette', mount));
+          parent.appendChild(el);
+          await mountPalette(mount, { query: '', selectIndex: 0, focusDockIndex: 1 });
+          return el;
+        }
+      },
+      '03': {
+        label: '03-action-panel.png (1280×800)',
+        async render(parent) {
+          const el = document.createElement('div');
+          el.className = 'cws-shot';
+          el.appendChild(makeHeader({
+            eyebrow: 'Complementary Shortcuts',
             title: 'Every tab action, one shortcut away',
-            sub: 'Switch, sleep, pin, mute, duplicate, copy URL, or close without touching the mouse.',
+            sub: 'Switch, sleep, pin, mute, duplicate, copy URL, or close — filling the gaps Chrome leaves unbound.',
             keys: ['⌘', 'K']
           }));
           const mount = document.createElement('div');
@@ -706,45 +837,26 @@
           return el;
         }
       },
-      '03': {
-        label: '03-sleep-tabs.png (1280×800)',
+      '04': {
+        label: '04-sleep-tabs.png (1280×800)',
         async render(parent) {
           const el = document.createElement('div');
           el.className = 'cws-shot';
           el.appendChild(makeHeader({
-            eyebrow: 'Memory-Friendly Tab Sleeping',
-            title: 'Put idle tabs to sleep instantly',
-            sub: 'Free up RAM in one command while automatically protecting active, pinned, and audio tabs.',
+            eyebrow: 'Safe Native Tab Sleeping',
+            title: 'Put idle tabs to sleep safely',
+            sub: "Uses Chrome's built-in tab discarding to free memory while keeping active, pinned, and audio tabs untouched.",
             keys: ['⌥', 'S']
           }));
           const mount = document.createElement('div');
           mount.className = 'palette-mount';
-          el.appendChild(makeBrowserFrame('linear.app/team/roadmap', mount));
+          el.appendChild(makeBrowserFrame('linear.app/team/dart-release', mount));
           parent.appendChild(el);
           await mountPalette(mount, {
             query: '',
-            selectIndex: 4,
+            selectIndex: 3,
             toast: 'Put 3 idle tabs to sleep'
           });
-          return el;
-        }
-      },
-      '04': {
-        label: '04-quick-url-search.png (1280×800)',
-        async render(parent) {
-          const el = document.createElement('div');
-          el.className = 'cws-shot';
-          el.appendChild(makeHeader({
-            eyebrow: 'Quick Navigate & Search',
-            title: 'Open any URL or search the web',
-            sub: 'Type any domain or localhost port to jump directly, or search Google in one press.',
-            keys: ['↵']
-          }));
-          const mount = document.createElement('div');
-          mount.className = 'palette-mount';
-          el.appendChild(makeBrowserFrame('developer.chrome.com/docs/extensions', mount));
-          parent.appendChild(el);
-          await mountPalette(mount, { query: 'localhost:3000', selectIndex: 0 });
           return el;
         }
       },
@@ -754,9 +866,9 @@
           const el = document.createElement('div');
           el.className = 'cws-shot';
           el.appendChild(makeHeader({
-            eyebrow: 'Adaptive Design · Works Everywhere',
+            eyebrow: 'Everywhere in Chrome',
             title: 'Auto Light & Dark. Works on every page.',
-            sub: 'Matches your OS theme automatically and seamlessly adapts on New Tab & Chrome system pages.',
+            sub: 'Opens cleanly over any webpage and switches to a matching toolbar view on chrome:// pages.',
             keys: ['Auto', 'Theme']
           }));
           const split = document.createElement('div');
@@ -771,7 +883,7 @@
 
           const lightCard = document.createElement('div');
           lightCard.className = 'theme-card light-card';
-          lightCard.innerHTML = `<div class="theme-card-header"><span>Light Mode</span><span class="theme-pill">Works on chrome:// too</span></div>`;
+          lightCard.innerHTML = `<div class="theme-card-header"><span>Light Mode</span><span class="theme-pill">Toolbar View on chrome://</span></div>`;
           const lightMount = document.createElement('div');
           lightMount.className = 'split-palette-mount';
           lightCard.appendChild(lightMount);
@@ -781,8 +893,8 @@
           el.appendChild(split);
           parent.appendChild(el);
 
-          await mountPalette(darkMount, { theme: 'dark', query: '', selectIndex: 1 });
-          await mountPalette(lightMount, { theme: 'light', query: '', selectIndex: 2 });
+          await mountPalette(darkMount, { theme: 'dark', query: '', selectIndex: 0 });
+          await mountPalette(lightMount, { theme: 'light', query: '', selectIndex: 1 });
           return el;
         }
       },
@@ -796,20 +908,29 @@
               <img src="./dart-icon.svg" alt="Dart icon" />
               <div>
                 <h1>Dart</h1>
-                <p>Command Palette for Chrome</p>
+                <p>Your browser tabs, one keystroke away.</p>
               </div>
             </div>
-            <div class="mini-palette">
-              <div class="mini-input">
-                <span class="mini-input-left">
-                  <span style="color:#ff7a6b;">⌕</span>
-                  <span>design</span><span class="mini-cursor"></span>
-                </span>
-                <span class="keycap" style="height:20px;min-width:20px;font-size:10px;">⌘⇧K</span>
+            <div class="mini-stack">
+              <div class="mini-palette">
+                <div class="mini-input">
+                  <span class="mini-input-left">
+                    <span style="color:#ff7a6b;">⌕</span>
+                    <span>chrome</span><span class="mini-cursor"></span>
+                  </span>
+                  <span class="keycap" style="height:20px;min-width:20px;font-size:10px;">⌘⇧K</span>
+                </div>
+                <div class="mini-row">
+                  <span>Manifest V3 Reference</span>
+                  <span class="domain">developer.chrome.com</span>
+                </div>
               </div>
-              <div class="mini-row">
-                <span>Design System — Tokens</span>
-                <span class="domain">figma.com</span>
+              <div class="mini-dock">
+                <span class="mini-dock-label">Pinned</span>
+                <img src="${FAVICONS.gmail}" alt="" />
+                <img src="${FAVICONS.github}" alt="" />
+                <img src="${FAVICONS.figma}" alt="" />
+                <img src="${FAVICONS.notion}" alt="" />
               </div>
             </div>
           `;
@@ -826,15 +947,15 @@
             <div class="marquee-left">
               <div class="marquee-brand">
                 <img src="./dart-icon.svg" alt="Dart icon" />
-                <span class="marquee-brand-tag">Chrome Extension</span>
+                <span class="marquee-brand-tag">Chrome Extension · 100% Local</span>
               </div>
-              <h1 class="marquee-title">Dart - Command Palette</h1>
-              <p class="marquee-desc">Search, switch, organize, and sleep Chrome tabs without ever lifting your hands from the keyboard.</p>
+              <h1 class="marquee-title">Your browser tabs, one keystroke away.</h1>
+              <p class="marquee-desc">Keyboard-first Chrome command palette. Cross-window fuzzy search, pinned tabs dock, and safe native tab sleeping.</p>
               <div class="marquee-pills">
-                <span class="marquee-pill">Fuzzy Tab Search</span>
-                <span class="marquee-pill">Action Panel (⌘K)</span>
-                <span class="marquee-pill">Smart Tab Sleep</span>
-                <span class="marquee-pill">Zero Data Collected</span>
+                <span class="marquee-pill">Cross-Window Search</span>
+                <span class="marquee-pill">Pinned Tabs Dock</span>
+                <span class="marquee-pill">Safe Tab Sleeping</span>
+                <span class="marquee-pill">Zero Telemetry</span>
               </div>
             </div>
             <div class="marquee-right">
@@ -843,7 +964,7 @@
           `;
           parent.appendChild(el);
           const mount = el.querySelector('.marquee-palette-mount');
-          await mountPalette(mount, { query: 'des', selectIndex: 0 });
+          await mountPalette(mount, { query: '', selectIndex: 0 });
           return el;
         }
       }
