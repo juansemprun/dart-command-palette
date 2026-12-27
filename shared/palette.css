@@ -1143,9 +1143,21 @@
   color: var(--cp-text);
 }
 
+.cp-quick-btn.cp-quick-focused {
+  background: var(--cp-control-hover);
+  color: var(--cp-text);
+  box-shadow: var(--cp-focus-ring);
+}
+
 .cp-quick-btn.cp-quick-danger:hover {
   background: var(--cp-danger-soft);
   color: var(--cp-danger);
+}
+
+.cp-quick-btn.cp-quick-danger.cp-quick-focused {
+  background: var(--cp-danger-soft);
+  color: var(--cp-danger);
+  box-shadow: 0 0 0 2px var(--cp-danger-soft), inset 0 0 0 1px var(--cp-danger);
 }
 
 .cp-quick-btn svg {
@@ -1415,17 +1427,10 @@
 }
 
 .cp-dock-tab-hint .cp-kbd {
-  gap: 3px;
   transition:
     background-color var(--cp-duration-fast) ease,
     border-color var(--cp-duration-fast) ease,
     color var(--cp-duration-fast) ease;
-}
-
-.cp-dock-tab-arrow {
-  font-size: 1.2em;
-  line-height: 1;
-  transform: translateY(-0.04em);
 }
 
 .cp-dock-tab-hint:hover .cp-kbd {

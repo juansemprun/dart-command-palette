@@ -355,6 +355,7 @@
       this.query = '';
       this.items = [];
       this.selectedIndex = 0;
+      this.quickActionIndex = -1;
 
       this.actionPanelOpen = false;
       this.panelActions = [];
@@ -486,6 +487,7 @@
         this.query = input.value;
         clearBtn.classList.toggle('cp-visible', this.query.length > 0);
         this.closeActionPanel();
+        this._setQuickActionFocus(-1);
         this._setDockFocus(false);
         this.selectedIndex = 0;
         this._computeItems();
@@ -499,6 +501,7 @@
         input.value = '';
         clearBtn.classList.remove('cp-visible');
         this.closeActionPanel();
+        this._setQuickActionFocus(-1);
         this._setDockFocus(false);
         this.selectedIndex = 0;
         this._computeItems();
@@ -553,6 +556,7 @@
       this.dom.clearBtn.classList.remove('cp-visible');
       this._resetDockHotState();
       this.selectedIndex = 0;
+      this.quickActionIndex = -1;
       this._setDockFocus(false);
       this.closeActionPanel();
       this._updateDockDimState();
@@ -625,6 +629,7 @@
       }
       this.dockFocused = Boolean(focused);
       if (this.dockFocused) {
+        this._setQuickActionFocus(-1);
         const count = this.dockTabs.length;
         const target = nextIndex == null ? this.dockSelectedIndex : nextIndex;
         this.dockSelectedIndex = ((target % count) + count) % count;
@@ -645,6 +650,10 @@
         el.classList.toggle('cp-dock-selected', isSelected);
         el.setAttribute('aria-current', isSelected ? 'true' : 'false');
       });
+      const hintKeys = this.dom.dock.querySelectorAll('.cp-dock-tab-hint .cp-kbd');
+      if (hintKeys.length >= 2) {
+        hintKeys[1].textContent = this.dockFocused ? '↑' : '↓';
+      }
     }
 
     _computeDockTabs() {
@@ -822,15 +831,9 @@
       const tabHintBtn = document.createElement('button');
       tabHintBtn.type = 'button';
       tabHintBtn.className = 'cp-dock-tab-hint';
-      tabHintBtn.title = 'Press Tab to focus pinned tabs with arrow keys';
+      tabHintBtn.title = `Press ${ALT_KEY}+↓ to focus pinned tabs (${ALT_KEY}+↑ or ↑ to return)`;
       tabHintBtn.setAttribute('aria-label', 'Toggle keyboard focus on pinned tabs dock');
-      const tabKbd = createKbd('Tab');
-      const tabArrow = document.createElement('span');
-      tabArrow.className = 'cp-dock-tab-arrow';
-      tabArrow.setAttribute('aria-hidden', 'true');
-      tabArrow.textContent = '→';
-      tabKbd.appendChild(tabArrow);
-      tabHintBtn.appendChild(tabKbd);
+      tabHintBtn.appendChild(createKbdGroup([ALT_KEY, this.dockFocused ? '↑' : '↓']));
       tabHintBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         this._setDockFocus(!this.dockFocused, 0);
@@ -979,6 +982,7 @@
     _renderList() {
       const { list } = this.dom;
       list.textContent = '';
+      this.quickActionIndex = -1;
 
       if (this.items.length === 0) {
         const empty = document.createElement('div');
@@ -1096,31 +1100,35 @@
           meta.appendChild(createPill('Playing', 'audio'));
         }
 
-        // Subtle hover quick buttons
+        // Subtle hover & Tab-focusable quick buttons
         const quick = document.createElement('div');
         quick.className = 'cp-quick-actions';
 
         if (!tab.active && !tab.discarded) {
-          quick.appendChild(createQuickButton({
+          const sleepBtn = createQuickButton({
             icon: 'moon',
             title: `Put tab to sleep (${ALT_KEY}+S)`,
             onClick: (e) => {
               e.stopPropagation();
               this._executeTabAction('SLEEP_TAB', tab);
             }
-          }));
+          });
+          sleepBtn.dataset.quickLabel = 'Sleep Tab';
+          quick.appendChild(sleepBtn);
         }
 
-        quick.appendChild(createQuickButton({
+        const pinBtn = createQuickButton({
           icon: 'pin',
           title: `${tab.pinned ? 'Unpin' : 'Pin'} tab (${ALT_KEY}+P)`,
           onClick: (e) => {
             e.stopPropagation();
             this._executeTabAction('TOGGLE_PIN', tab);
           }
-        }));
+        });
+        pinBtn.dataset.quickLabel = tab.pinned ? 'Unpin Tab' : 'Pin Tab';
+        quick.appendChild(pinBtn);
 
-        quick.appendChild(createQuickButton({
+        const closeBtn = createQuickButton({
           icon: 'close',
           title: `Close tab (${ALT_KEY}+W)`,
           danger: true,
@@ -1128,7 +1136,9 @@
             e.stopPropagation();
             this._executeTabAction('CLOSE_TAB', tab, row);
           }
-        }));
+        });
+        closeBtn.dataset.quickLabel = 'Close Tab';
+        quick.appendChild(closeBtn);
 
         meta.appendChild(quick);
       }
@@ -1143,6 +1153,7 @@
 
       row.addEventListener('click', () => {
         if (this.dockFocused) this._setDockFocus(false);
+        this._setQuickActionFocus(-1);
         this._setSelectedIndex(index, false);
         this._runPrimaryAction();
       });
@@ -1154,6 +1165,8 @@
       if (this.items.length === 0) return;
       const clamped = (nextIndex + this.items.length) % this.items.length;
       if (clamped === this.selectedIndex) return;
+
+      this._setQuickActionFocus(-1);
 
       const prevRow = this.dom.list.querySelector(`.cp-item[data-index="${this.selectedIndex}"]`);
       if (prevRow) {
@@ -1182,6 +1195,38 @@
       }
     }
 
+    _getSelectedRowQuickButtons() {
+      if (this.dockFocused || this.items.length === 0) return [];
+      const row = this.dom.list.querySelector(`.cp-item[data-index="${this.selectedIndex}"]`);
+      return row ? Array.from(row.querySelectorAll('.cp-quick-btn')) : [];
+    }
+
+    _getFocusedQuickButton() {
+      if (this.quickActionIndex < 0) return null;
+      const buttons = this._getSelectedRowQuickButtons();
+      return buttons[this.quickActionIndex] || null;
+    }
+
+    _setQuickActionFocus(nextIndex) {
+      const prevFocused = this.dom.list?.querySelectorAll('.cp-quick-btn.cp-quick-focused');
+      prevFocused?.forEach((btn) => {
+        btn.classList.remove('cp-quick-focused');
+        btn.removeAttribute('aria-current');
+      });
+
+      const buttons = this._getSelectedRowQuickButtons();
+      if (nextIndex < 0 || nextIndex >= buttons.length) {
+        this.quickActionIndex = -1;
+      } else {
+        this.quickActionIndex = nextIndex;
+        const target = buttons[nextIndex];
+        target.classList.add('cp-quick-focused');
+        target.setAttribute('aria-current', 'true');
+      }
+
+      this._updateFooter();
+    }
+
     _getSelectedItem() {
       if (this.dockFocused) {
         const dockTab = this.dockTabs[this.dockSelectedIndex];
@@ -1199,9 +1244,12 @@
 
     _updateFooter() {
       const item = this._getSelectedItem();
+      const focusedQuick = this._getFocusedQuickButton();
       const { primaryLabel, statusSlot, actionsBtn } = this.dom;
 
-      if (!item) {
+      if (focusedQuick?.dataset.quickLabel) {
+        primaryLabel.textContent = focusedQuick.dataset.quickLabel;
+      } else if (!item) {
         primaryLabel.textContent = 'Run';
       } else if (item.kind === 'tab') {
         primaryLabel.textContent = item.tab.active ? 'Stay on Tab' : 'Switch to Tab';
@@ -1365,6 +1413,7 @@
       const actions = this._getActionsForSelectedItem();
       if (actions.length === 0) return;
 
+      this._setQuickActionFocus(-1);
       this.panelActions = actions;
       this.panelSelectedIndex = actions.findIndex((a) => !a.disabled);
       if (this.panelSelectedIndex === -1) this.panelSelectedIndex = 0;
@@ -1512,6 +1561,13 @@
     }
 
     async _runPrimaryAction(shiftKey = false) {
+      const focusedQuick = this._getFocusedQuickButton();
+      if (focusedQuick) {
+        this._setQuickActionFocus(-1);
+        focusedQuick.click();
+        return;
+      }
+
       const item = this._getSelectedItem();
       if (!item) return;
 
@@ -1590,15 +1646,49 @@
         return;
       }
 
-      // Tab toggles focus between the main list and the Pinned Dock
-      if (key === 'Tab' && !mod && !e.altKey) {
-        if (this.dockTabs.length > 0) {
+      // Alt+ArrowDown focuses the Pinned Dock; Alt+ArrowUp returns to the main list
+      if (e.altKey && !mod && !e.shiftKey) {
+        if (key === 'ArrowDown') {
           e.preventDefault();
           if (e.repeat) return;
-          this._setDockFocus(!this.dockFocused, this.dockFocused ? null : 0);
-          this.focusInput();
+          if (!this.dockFocused && this.dockTabs.length > 0) {
+            this._setQuickActionFocus(-1);
+            this._setDockFocus(true, 0);
+            this.focusInput();
+          }
           return;
         }
+        if (key === 'ArrowUp') {
+          e.preventDefault();
+          if (e.repeat) return;
+          if (this.dockFocused) {
+            this._setDockFocus(false);
+            this.focusInput();
+          }
+          return;
+        }
+      }
+
+      // Tab / Shift+Tab cycle inline quick actions on the selected row (disabled in Pinned Dock)
+      if (key === 'Tab' && !mod && !e.altKey) {
+        e.preventDefault();
+        if (e.repeat || this.dockFocused) return;
+        const buttons = this._getSelectedRowQuickButtons();
+        if (buttons.length === 0) return;
+
+        let next = -1;
+        if (!e.shiftKey) {
+          if (this.quickActionIndex === -1) next = 0;
+          else if (this.quickActionIndex < buttons.length - 1) next = this.quickActionIndex + 1;
+          else next = -1;
+        } else {
+          if (this.quickActionIndex === -1) next = buttons.length - 1;
+          else if (this.quickActionIndex > 0) next = this.quickActionIndex - 1;
+          else next = -1;
+        }
+        this._setQuickActionFocus(next);
+        this.focusInput();
+        return;
       }
 
       // Navigation while focused in the Pinned Dock
@@ -1616,6 +1706,10 @@
         if (key === 'ArrowUp') {
           e.preventDefault();
           this._setDockFocus(false);
+          return;
+        }
+        if (key === 'ArrowDown') {
+          e.preventDefault();
           return;
         }
         if (key === 'Enter') {

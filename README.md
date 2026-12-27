@@ -39,7 +39,7 @@ Keyboard-first Chrome command palette. Zero analytics, 100% local.
 ## Features
 
 - **Cross-Window Fuzzy Search** — Jump to any tab by title or domain across every open Chrome window, with real-time scoring and match highlighting.
-- **Pinned Tabs Dock** — Pinned tabs stay in a dedicated floating dock below the palette instead of cluttering your search results. Press `Tab` and move across with arrow keys, with native `Ctrl/Cmd+1–8` shortcut hints.
+- **Pinned Tabs Dock** — Pinned tabs stay in a dedicated floating dock below the palette instead of cluttering your search results. Press `Alt+↓` (`⌥+↓`) and move across with `←` / `→` (`Alt+↑` or `↑` to return), with native `Ctrl/Cmd+1–8` shortcut hints.
 - **Complementary Shortcuts (`Ctrl+K` / `Cmd+K`)** — Fills the gaps Chrome leaves unbound without overriding native `Ctrl/Cmd+1–8`. Switch, sleep, pin, mute, duplicate, copy URL, or close any tab from one keyboard-driven Action Panel.
 - **Safe Native Tab Sleeping** — Puts idle tabs to sleep using Chrome's built-in `chrome.tabs.discard` to free memory. Bulk sleep keeps your active, pinned, and audio tabs untouched.
 - **Quick URL & Search Navigation** — Type any domain or local address (`github.com`, `localhost:3000`, `https://...`) to open it directly (`Enter` for new tab, `Shift+Enter` for current tab), or press `Enter` on any query to search Google.
@@ -56,7 +56,7 @@ Keyboard-first Chrome command palette. Zero analytics, 100% local.
     <td align="center" width="50%">
       <img src="assets/screenshots/02-pinned-tabs-dock.png" alt="Pinned Tabs Dock" width="100%" />
       <br />
-      <sub><strong>Pinned Tabs Dock</strong> — Keep pinned tabs out of search clutter; press <code>Tab</code> then <code>←</code> / <code>→</code></sub>
+      <sub><strong>Pinned Tabs Dock</strong> — Keep pinned tabs out of search clutter; press <code>Alt+↓</code> then <code>←</code> / <code>→</code></sub>
     </td>
     <td align="center" width="50%">
       <img src="assets/screenshots/03-action-panel.png" alt="Complementary Shortcuts Action Panel" width="100%" />
@@ -112,8 +112,9 @@ git clone https://github.com/juansemprun/dart-command-palette.git
 | :--- | :--- |
 | `Ctrl+Shift+K` / `Cmd+Shift+K` | Toggle Dart *(customizable at `chrome://extensions/shortcuts`)* |
 | `↑` / `↓` or `Ctrl+P` / `Ctrl+N` | Navigate results |
-| `Tab` then `←` / `→` | Focus and navigate the Pinned Tabs Dock |
-| `Enter` | Switch to tab / Run command / Open URL or search |
+| `Tab` / `Shift+Tab` | Cycle inline tab actions (sleep, pin, close) on highlighted row |
+| `Alt+↓` (`⌥+↓`) then `←` / `→` | Focus and navigate the Pinned Tabs Dock (`Alt+↑` or `↑` to return) |
+| `Enter` | Switch to tab / Run focused inline action / Run command / Open URL |
 | `Shift+Enter` | Open typed URL in current tab |
 | `Ctrl+K` / `Cmd+K` | Open / close Contextual Action Panel |
 | `Alt+S` (`⌥+S`) | Put highlighted tab to sleep |
@@ -122,7 +123,7 @@ git clone https://github.com/juansemprun/dart-command-palette.git
 | `Alt+M` (`⌥+M`) | Mute / Unmute highlighted tab |
 | `Alt+C` (`⌥+C`) | Copy highlighted tab URL |
 | `Alt+Shift+D` (`⌥+⇧+D`) | Duplicate highlighted tab |
-| `Esc` | Close Action Panel, exit dock focus, or close palette |
+| `Esc` | Close Action Panel or close palette |
 
 ---
 
