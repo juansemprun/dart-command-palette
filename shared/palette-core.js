@@ -24,6 +24,7 @@
     incognito: 'M3 11h18M5 11l2-6h10l2 6M8.5 16.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm7 0a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
     arrowRight: 'M5 12h14M13 5l7 7-7 7',
     arrowLeft: 'M19 12H5M11 19l-7-7 7-7',
+    arrowDown: 'M12 5v14M5 12l7 7 7-7',
     trash: 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14',
     sparkle: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z',
     sliders: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
@@ -32,6 +33,7 @@
     split: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm7 0v16',
     unsplit: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm4 8h6',
     chevronRight: 'M9 6l6 6-6 6',
+    chevronLeft: 'M15 6l-6 6 6 6',
     layers: 'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17l9 5 9-5',
     closeRight: 'M4 6h12M4 12h12M4 18h12M20 5v14M16 9l3 3-3 3',
     clock: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 5v5l3 2',
@@ -615,10 +617,12 @@
       this.subview = null;
       this._subviewReturnCommandMode = false;
       this.dockTabs = [];
+      this.dockPage = 0;
       this.dockFocused = false;
       this.dockSelectedIndex = 0;
       this._dockHotTimer = null;
       this._dockCooldownTimer = null;
+      this._dockPageAnim = null;
       this.activeTabId = null;
       this.query = '';
       this.items = [];
@@ -932,13 +936,14 @@
       this._resetDockHotState();
       this.selectedIndex = 0;
       this.quickActionIndex = -1;
+      this.dockPage = 0;
       this._setDockFocus(false);
       this.closeActionPanel();
       this._updateDockDimState();
       if (initialTabs?.ok) {
-        this._applyTabsResponse(initialTabs);
+        this._applyTabsResponse(initialTabs, true);
       } else {
-        await this.refreshTabs();
+        await this.refreshTabs(true);
       }
       this.focusInput();
     }
@@ -949,12 +954,17 @@
       }
     }
 
-    _applyTabsResponse(res) {
+    _applyTabsResponse(res, focusActivePinnedPage = false) {
       this.tabs = res.tabs || [];
       this.activeTabId = res.activeTabId ?? null;
       this.capabilities = {
         splitView: Boolean(res.capabilities?.splitView)
       };
+      if (focusActivePinnedPage) {
+        const pinned = this._computeDockTabs();
+        const activePinnedIdx = pinned.findIndex((t) => t.active);
+        this.dockPage = activePinnedIdx >= 0 ? Math.floor(activePinnedIdx / MAX_DOCK_TABS) : 0;
+      }
       this._computeItems();
       if (this.selectedIndex >= this.items.length) {
         this.selectedIndex = Math.max(0, this.items.length - 1);
@@ -964,11 +974,11 @@
       this._updateFooter();
     }
 
-    async refreshTabs() {
+    async refreshTabs(focusActivePinnedPage = false) {
       try {
         const res = await this.transport({ type: 'GET_TABS' });
         if (res?.ok) {
-          this._applyTabsResponse(res);
+          this._applyTabsResponse(res, focusActivePinnedPage);
           return;
         }
       } catch (err) {
@@ -1002,6 +1012,62 @@
       this.dom.dock.classList.toggle('cp-dock-dimmed', shouldDim);
     }
 
+    _getDockPageCount() {
+      return Math.max(1, Math.ceil(this.dockTabs.length / MAX_DOCK_TABS));
+    }
+
+    _getDockPageStart(page = this.dockPage) {
+      const maxStart = Math.max(0, this.dockTabs.length - MAX_DOCK_TABS);
+      return Math.min(Math.max(0, page) * MAX_DOCK_TABS, maxStart);
+    }
+
+    _getVisibleDockTabs() {
+      const start = this._getDockPageStart();
+      return this.dockTabs.slice(start, start + MAX_DOCK_TABS);
+    }
+
+    _animateDockTrack(track, direction) {
+      if (!track || !direction || typeof track.animate !== 'function') return;
+      if (this._dockPageAnim) {
+        this._dockPageAnim.cancel();
+        this._dockPageAnim = null;
+      }
+      const reduced = typeof window !== 'undefined'
+        && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const anim = reduced
+        ? track.animate(
+          [{ opacity: 0.45 }, { opacity: 1 }],
+          { duration: 110, easing: 'ease-out' }
+        )
+        : track.animate(
+          [
+            { opacity: 0, filter: 'blur(2px)', transform: `translateX(${direction * 8}px) scale(0.985)` },
+            { opacity: 1, filter: 'blur(0px)', transform: 'translateX(0) scale(1)' }
+          ],
+          { duration: 180, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }
+        );
+      this._dockPageAnim = anim;
+      const clear = () => {
+        if (this._dockPageAnim === anim) this._dockPageAnim = null;
+      };
+      anim.addEventListener('finish', clear);
+      anim.addEventListener('cancel', clear);
+    }
+
+    _setDockPage(nextPage, direction = 0) {
+      const pageCount = this._getDockPageCount();
+      if (pageCount <= 1) return;
+      const prevPage = this.dockPage;
+      const dir = direction || (nextPage > prevPage ? 1 : -1);
+      this.dockPage = ((nextPage % pageCount) + pageCount) % pageCount;
+      const start = this._getDockPageStart();
+      const end = Math.min(this.dockTabs.length, start + MAX_DOCK_TABS);
+      if (this.dockFocused && (this.dockSelectedIndex < start || this.dockSelectedIndex >= end)) {
+        this.dockSelectedIndex = start;
+      }
+      this._renderDock(dir);
+    }
+
     _setDockFocus(focused, nextIndex = null) {
       if (focused && this.dockTabs.length === 0) {
         focused = false;
@@ -1010,8 +1076,23 @@
       if (this.dockFocused) {
         this._setQuickActionFocus(-1);
         const count = this.dockTabs.length;
-        const target = nextIndex == null ? this.dockSelectedIndex : nextIndex;
-        this.dockSelectedIndex = ((target % count) + count) % count;
+        if (nextIndex != null) {
+          this.dockSelectedIndex = ((nextIndex % count) + count) % count;
+        }
+        let start = this._getDockPageStart();
+        let end = Math.min(count, start + MAX_DOCK_TABS);
+        if (nextIndex == null && (this.dockSelectedIndex < start || this.dockSelectedIndex >= end)) {
+          this.dockSelectedIndex = start;
+        } else if (this.dockSelectedIndex < start || this.dockSelectedIndex >= end) {
+          const pageCount = this._getDockPageCount();
+          this.dockPage = Math.min(pageCount - 1, Math.floor(this.dockSelectedIndex / MAX_DOCK_TABS));
+          start = this._getDockPageStart();
+          end = Math.min(count, start + MAX_DOCK_TABS);
+          if (this.dockSelectedIndex < start || this.dockSelectedIndex >= end) {
+            this.dockPage = Math.max(0, this.dockPage - 1);
+          }
+          this._renderDock(0);
+        }
       }
       if (this.dom?.stage) {
         this.dom.stage.classList.toggle('cp-dock-focused', this.dockFocused);
@@ -1024,51 +1105,35 @@
     _renderDockSelection() {
       if (!this.dom?.dock) return;
       const items = this.dom.dock.querySelectorAll('.cp-dock-item');
-      items.forEach((el, idx) => {
-        const isSelected = this.dockFocused && idx === this.dockSelectedIndex;
+      items.forEach((el) => {
+        const isSelected = this.dockFocused && Number(el.dataset.dockIndex) === this.dockSelectedIndex;
         el.classList.toggle('cp-dock-selected', isSelected);
         el.setAttribute('aria-current', isSelected ? 'true' : 'false');
       });
-      const hintKeys = this.dom.dock.querySelectorAll('.cp-dock-tab-hint .cp-kbd');
-      if (hintKeys.length >= 2) {
-        hintKeys[1].textContent = this.dockFocused ? '↑' : '↓';
+      const hintBtn = this.dom.dock.querySelector('.cp-dock-tab-hint');
+      if (hintBtn) {
+        hintBtn.setAttribute('aria-pressed', this.dockFocused ? 'true' : 'false');
       }
     }
 
     _computeDockTabs() {
-      const pinned = this.tabs
+      return this.tabs
         .filter((t) => t.pinned)
         .sort((a, b) => {
           if (a.currentWindow !== b.currentWindow) return a.currentWindow ? -1 : 1;
           return (a.index ?? 0) - (b.index ?? 0);
         });
-
-      let dockPinned = pinned.slice(0, MAX_DOCK_TABS);
-      if (pinned.length > MAX_DOCK_TABS) {
-        const activePinned = pinned.find((t) => t.active);
-        if (activePinned && !dockPinned.some((t) => t.id === activePinned.id)) {
-          dockPinned = [...dockPinned.slice(0, MAX_DOCK_TABS - 1), activePinned];
-        }
-      }
-
-      return dockPinned;
     }
 
-    _createDockItem(tab, dockIndex) {
+    _createDockItem(tab, dockIndex, slotIndex) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'cp-dock-item';
       btn.dataset.dockIndex = String(dockIndex);
       btn.dataset.tabId = String(tab.id);
 
-      const nativeTabNumber = tab.currentWindow
-        ? (typeof tab.index === 'number' ? tab.index + 1 : dockIndex + 1)
-        : null;
-      const showNativeShortcut = nativeTabNumber != null && nativeTabNumber >= 1 && nativeTabNumber <= 8;
-
-      const actionHint = showNativeShortcut
-        ? `${tab.title} (${MOD_KEY}+${nativeTabNumber} · Right-click to unpin)`
-        : `${tab.title} (Right-click to unpin)`;
+      const slotNumber = slotIndex + 1;
+      const actionHint = `${tab.title} (${ALT_KEY}+${slotNumber} · Right-click to unpin)`;
       btn.setAttribute('aria-label', actionHint);
 
       if (tab.active) btn.classList.add('cp-dock-active');
@@ -1079,7 +1144,7 @@
         btn.setAttribute('aria-current', 'true');
       }
 
-      // Floating tooltip above icon (shows native browser Ctrl/Cmd+1..8 shortcut when eligible)
+      // Floating tooltip above icon (shows direct Alt/Option+1..8 shortcut for the visible dock page)
       const tooltip = document.createElement('span');
       tooltip.className = 'cp-dock-tooltip';
       tooltip.setAttribute('aria-hidden', 'true');
@@ -1088,10 +1153,7 @@
       tooltipTitle.className = 'cp-dock-tooltip-title';
       tooltipTitle.textContent = tab.title;
 
-      tooltip.appendChild(tooltipTitle);
-      if (showNativeShortcut) {
-        tooltip.appendChild(createKbdGroup([MOD_KEY, String(nativeTabNumber)]));
-      }
+      tooltip.append(tooltipTitle, createKbdGroup([ALT_KEY, String(slotNumber)]));
 
       // Glass icon tile
       const tile = document.createElement('span');
@@ -1165,15 +1227,16 @@
       return btn;
     }
 
-    _renderDock() {
+    _renderDock(pageDirection = 0) {
       const { dock } = this.dom;
       if (!dock) return;
 
       const pinned = this._computeDockTabs();
       this.dockTabs = pinned;
-      dock.textContent = '';
 
       if (pinned.length === 0) {
+        dock.textContent = '';
+        dock.classList.remove('cp-dock-paginated');
         dock.classList.add('cp-dock-empty-state');
         if (this.dockFocused) {
           this.dockFocused = false;
@@ -1192,9 +1255,36 @@
       }
 
       dock.classList.remove('cp-dock-empty-state');
+      const pageCount = this._getDockPageCount();
+      dock.classList.toggle('cp-dock-paginated', pageCount > 1);
+      if (this.dockPage >= pageCount) {
+        this.dockPage = Math.max(0, pageCount - 1);
+      }
       if (this.dockSelectedIndex >= pinned.length) {
         this.dockSelectedIndex = Math.max(0, pinned.length - 1);
       }
+
+      const start = this._getDockPageStart();
+      const visibleTabs = pinned.slice(start, start + MAX_DOCK_TABS);
+
+      // In-place track swap during pagination keeps pager & pill buttons mounted (no hover/active flicker)
+      if (pageDirection !== 0 && pageCount > 1) {
+        const existingTrack = dock.querySelector('.cp-dock-track');
+        const existingCount = dock.querySelector('.cp-dock-page-count');
+        if (existingTrack && existingCount) {
+          existingTrack.textContent = '';
+          visibleTabs.forEach((tab, slotIdx) => {
+            existingTrack.appendChild(this._createDockItem(tab, start + slotIdx, slotIdx));
+          });
+          existingCount.textContent = `${this.dockPage + 1}/${pageCount}`;
+          this._animateDockTrack(existingTrack, pageDirection);
+          this._renderDockSelection();
+          this._updateDockDimState();
+          return;
+        }
+      }
+
+      dock.textContent = '';
 
       const fragment = document.createDocumentFragment();
 
@@ -1203,24 +1293,76 @@
       pinnedLabel.textContent = 'Pinned';
       fragment.appendChild(pinnedLabel);
 
-      pinned.forEach((tab, dockIndex) => {
-        fragment.appendChild(this._createDockItem(tab, dockIndex));
+      const track = document.createElement('div');
+      track.className = 'cp-dock-track';
+      visibleTabs.forEach((tab, slotIdx) => {
+        track.appendChild(this._createDockItem(tab, start + slotIdx, slotIdx));
       });
+      fragment.appendChild(track);
+
+      if (pageCount > 1) {
+        const pager = document.createElement('div');
+        pager.className = 'cp-dock-pager';
+        pager.setAttribute('aria-label', 'Pinned tabs pages');
+
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'cp-dock-page-btn';
+        prevBtn.title = 'Previous pinned tabs page';
+        prevBtn.setAttribute('aria-label', 'Previous pinned tabs page');
+        prevBtn.appendChild(createIcon('chevronLeft'));
+        prevBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this._setDockPage(this.dockPage - 1, -1);
+          this.focusInput();
+        });
+
+        const countEl = document.createElement('span');
+        countEl.className = 'cp-dock-page-count';
+        countEl.textContent = `${this.dockPage + 1}/${pageCount}`;
+
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.className = 'cp-dock-page-btn';
+        nextBtn.title = 'Next pinned tabs page';
+        nextBtn.setAttribute('aria-label', 'Next pinned tabs page');
+        nextBtn.appendChild(createIcon('chevronRight'));
+        nextBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this._setDockPage(this.dockPage + 1, 1);
+          this.focusInput();
+        });
+
+        pager.append(prevBtn, countEl, nextBtn);
+        fragment.appendChild(pager);
+      }
+
+      const dockDivider = document.createElement('span');
+      dockDivider.className = 'cp-dock-divider';
+      dockDivider.setAttribute('aria-hidden', 'true');
+      fragment.appendChild(dockDivider);
 
       const tabHintBtn = document.createElement('button');
       tabHintBtn.type = 'button';
       tabHintBtn.className = 'cp-dock-tab-hint';
       tabHintBtn.title = `Press ${ALT_KEY}+↓ to focus pinned tabs (${ALT_KEY}+↑ or ↑ to return)`;
       tabHintBtn.setAttribute('aria-label', 'Toggle keyboard focus on pinned tabs dock');
-      tabHintBtn.appendChild(createKbdGroup([ALT_KEY, this.dockFocused ? '↑' : '↓']));
+      tabHintBtn.setAttribute('aria-pressed', this.dockFocused ? 'true' : 'false');
+      const hintKey = document.createElement('span');
+      hintKey.className = 'cp-dock-hint-key';
+      hintKey.textContent = ALT_KEY;
+      tabHintBtn.append(hintKey, createIcon('arrowDown'));
       tabHintBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        this._setDockFocus(!this.dockFocused, 0);
+        this._setDockFocus(!this.dockFocused, this._getDockPageStart());
         this.focusInput();
       });
       fragment.appendChild(tabHintBtn);
 
       dock.appendChild(fragment);
+      if (pageDirection !== 0) {
+        this._animateDockTrack(track, pageDirection);
+      }
       this._renderDockSelection();
       this._updateDockDimState();
     }
@@ -2207,6 +2349,19 @@
         return;
       }
 
+      // Alt+1..8 switches directly to the corresponding pinned tab on the visible dock page
+      if (e.altKey && !mod && !e.shiftKey && /^Digit[1-8]$/.test(e.code)) {
+        e.preventDefault();
+        if (e.repeat) return;
+        const slotIdx = Number(e.code.slice(5)) - 1;
+        const targetTab = this._getVisibleDockTabs()[slotIdx];
+        if (targetTab) {
+          this.closeActionPanel();
+          this._executeTabAction('SWITCH_TAB', targetTab);
+        }
+        return;
+      }
+
       // Alt+ArrowDown focuses the Pinned Dock; Alt+ArrowUp returns to the main list
       if (e.altKey && !mod && !e.shiftKey) {
         if (key === 'ArrowDown') {
@@ -2214,7 +2369,7 @@
           if (e.repeat) return;
           if (!this.dockFocused && this.dockTabs.length > 0) {
             this._setQuickActionFocus(-1);
-            this._setDockFocus(true, 0);
+            this._setDockFocus(true, this._getDockPageStart());
             this.focusInput();
           }
           return;
