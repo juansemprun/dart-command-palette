@@ -150,6 +150,10 @@ async function getActiveWindowContext(sender) {
   };
 }
 
+function hasNativeSplitView() {
+  return typeof chrome.tabs?.createSplit === 'function' && typeof chrome.tabs?.unsplit === 'function';
+}
+
 function serializeTab(tab, currentWindowId) {
   return {
     id: tab.id,
@@ -163,6 +167,7 @@ function serializeTab(tab, currentWindowId) {
     discarded: Boolean(tab.discarded),
     audible: Boolean(tab.audible),
     muted: Boolean(tab.mutedInfo?.muted),
+    splitViewId: typeof tab.splitViewId === 'number' ? tab.splitViewId : -1,
     currentWindow: tab.windowId === currentWindowId
   };
 }
@@ -181,7 +186,15 @@ async function listTabs(sender) {
       return a.index - b.index;
     });
 
-  return { ok: true, tabs, activeTabId, currentWindowId };
+  return {
+    ok: true,
+    tabs,
+    activeTabId,
+    currentWindowId,
+    capabilities: {
+      splitView: hasNativeSplitView()
+    }
+  };
 }
 
 function normalizeUrl(raw) {
@@ -191,6 +204,35 @@ function normalizeUrl(raw) {
     return trimmed;
   }
   return `https://${trimmed}`;
+}
+
+function normalizeUrlForDedup(rawUrl) {
+  const trimmed = (rawUrl || '').trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      const path = parsed.pathname.replace(/\/+$/, '') || '/';
+      return `${parsed.origin}${path}${parsed.search}`;
+    }
+    return trimmed.replace(/\/+$/, '');
+  } catch {
+    return trimmed;
+  }
+}
+
+function extractWebDomain(rawUrl) {
+  const trimmed = (rawUrl || '').trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    return parsed.hostname.replace(/^www\./i, '').toLowerCase();
+  } catch {
+    return null;
+  }
 }
 
 async function handleAction(message, sender) {
@@ -294,6 +336,209 @@ async function handleAction(message, sender) {
 
     case 'NEW_INCOGNITO': {
       await chrome.windows.create({ incognito: true, focused: true });
+      return { ok: true, closePalette: true };
+    }
+
+    case 'SPLIT_TABS': {
+      if (!hasNativeSplitView()) {
+        return { ok: false, error: 'Split View is not supported in this browser' };
+      }
+      if (ctx.activeTabId == null || targetTabId == null || targetTabId === ctx.activeTabId) {
+        return { ok: false, error: 'Select another tab to split with' };
+      }
+      const activeTab = await chrome.tabs.get(ctx.activeTabId);
+      const otherTab = await chrome.tabs.get(targetTabId);
+      if (Boolean(activeTab.pinned) !== Boolean(otherTab.pinned)) {
+        return { ok: false, error: 'Cannot split a pinned tab with an unpinned tab' };
+      }
+      if (
+        (typeof activeTab.splitViewId === 'number' && activeTab.splitViewId !== -1)
+        || (typeof otherTab.splitViewId === 'number' && otherTab.splitViewId !== -1)
+      ) {
+        return { ok: false, error: 'Tab is already in a Split View — unsplit it first' };
+      }
+
+      if (otherTab.windowId !== activeTab.windowId) {
+        await chrome.tabs.move(otherTab.id, {
+          windowId: activeTab.windowId,
+          index: activeTab.index + 1
+        });
+      } else if (Math.abs(otherTab.index - activeTab.index) !== 1) {
+        const targetIndex = otherTab.index < activeTab.index
+          ? activeTab.index
+          : activeTab.index + 1;
+        await chrome.tabs.move(otherTab.id, { index: targetIndex });
+      }
+
+      await chrome.tabs.createSplit([activeTab.id, otherTab.id]);
+
+      await chrome.windows.update(activeTab.windowId, { focused: true }).catch(() => {});
+      return { ok: true, closePalette: true };
+    }
+
+    case 'NEW_TAB_SPLIT': {
+      if (!hasNativeSplitView()) {
+        return { ok: false, error: 'Split View is not supported in this browser' };
+      }
+      if (ctx.activeTabId == null) {
+        return { ok: false, error: 'No active tab to split' };
+      }
+      const createOpts = {
+        splitWithTabId: ctx.activeTabId,
+        active: true
+      };
+      if (ctx.currentWindowId != null) createOpts.windowId = ctx.currentWindowId;
+      await chrome.tabs.create(createOpts);
+      if (ctx.currentWindowId != null) {
+        await chrome.windows.update(ctx.currentWindowId, { focused: true }).catch(() => {});
+      }
+      return { ok: true, closePalette: true };
+    }
+
+    case 'UNSPLIT_TAB': {
+      if (!hasNativeSplitView()) {
+        return { ok: false, error: 'Split View is not supported in this browser' };
+      }
+      if (targetTabId == null) return { ok: false, error: 'No tab selected' };
+      const tab = await chrome.tabs.get(targetTabId);
+      if (typeof tab.splitViewId !== 'number' || tab.splitViewId === -1) {
+        return { ok: false, error: 'Tab is not in a Split View' };
+      }
+      await chrome.tabs.unsplit(tab.splitViewId);
+      return { ok: true, toast: 'Split View closed' };
+    }
+
+    case 'CLOSE_DUPLICATE_TABS': {
+      const extensionPopupPrefix = chrome.runtime.getURL('popup/');
+      const allTabs = (await chrome.tabs.query({}))
+        .filter((t) => !(t.url && t.url.startsWith(extensionPopupPrefix)));
+
+      const groups = new Map();
+      for (const tab of allTabs) {
+        const key = normalizeUrlForDedup(tab.url);
+        if (!key) continue;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(tab);
+      }
+
+      const toCloseIds = [];
+      for (const group of groups.values()) {
+        if (group.length < 2) continue;
+        const ranked = [...group].sort((a, b) => {
+          const aActive = Boolean(a.active && a.windowId === ctx.currentWindowId);
+          const bActive = Boolean(b.active && b.windowId === ctx.currentWindowId);
+          if (aActive !== bActive) return aActive ? -1 : 1;
+          if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+          const aCurr = a.windowId === ctx.currentWindowId;
+          const bCurr = b.windowId === ctx.currentWindowId;
+          if (aCurr !== bCurr) return aCurr ? -1 : 1;
+          return (a.index ?? 0) - (b.index ?? 0);
+        });
+        for (let i = 1; i < ranked.length; i += 1) {
+          const tab = ranked[i];
+          const isActive = Boolean(tab.active && tab.windowId === ctx.currentWindowId);
+          if (!tab.pinned && !isActive && tab.id != null) {
+            toCloseIds.push(tab.id);
+          }
+        }
+      }
+
+      if (toCloseIds.length === 0) {
+        return { ok: true, toast: 'No duplicate tabs to close' };
+      }
+
+      await chrome.tabs.remove(toCloseIds);
+      const count = toCloseIds.length;
+      return {
+        ok: true,
+        toast: `Closed ${count} duplicate ${count === 1 ? 'tab' : 'tabs'}`
+      };
+    }
+
+    case 'CLOSE_SAME_DOMAIN_TABS': {
+      if (ctx.activeTabId == null) return { ok: false, error: 'No active tab' };
+      const activeTab = await chrome.tabs.get(ctx.activeTabId);
+      const domain = extractWebDomain(activeTab?.url);
+      if (!domain) {
+        return { ok: false, error: 'Active tab has no web domain' };
+      }
+
+      const extensionPopupPrefix = chrome.runtime.getURL('popup/');
+      const allTabs = (await chrome.tabs.query({}))
+        .filter((t) => !(t.url && t.url.startsWith(extensionPopupPrefix)));
+      const toCloseIds = allTabs
+        .filter((t) => {
+          const isActive = Boolean(t.active && t.windowId === ctx.currentWindowId);
+          return !t.pinned && !isActive && t.id != null && extractWebDomain(t.url) === domain;
+        })
+        .map((t) => t.id);
+
+      if (toCloseIds.length === 0) {
+        return { ok: true, toast: `No other ${domain} tabs to close` };
+      }
+
+      await chrome.tabs.remove(toCloseIds);
+      const count = toCloseIds.length;
+      return {
+        ok: true,
+        toast: `Closed ${count} ${domain} ${count === 1 ? 'tab' : 'tabs'}`
+      };
+    }
+
+    case 'CLOSE_TABS_TO_RIGHT': {
+      if (ctx.activeTabId == null) return { ok: false, error: 'No active tab' };
+      const activeTab = await chrome.tabs.get(ctx.activeTabId);
+      const windowTabs = await chrome.tabs.query({ windowId: activeTab.windowId });
+      const toCloseIds = windowTabs
+        .filter((t) => t.index > activeTab.index && !t.pinned && !t.active && t.id != null)
+        .map((t) => t.id);
+
+      if (toCloseIds.length === 0) {
+        return { ok: true, toast: 'No unpinned tabs to the right' };
+      }
+
+      await chrome.tabs.remove(toCloseIds);
+      const count = toCloseIds.length;
+      return {
+        ok: true,
+        toast: `Closed ${count} ${count === 1 ? 'tab' : 'tabs'} to the right`
+      };
+    }
+
+    case 'MUTE_ALL_AUDIBLE': {
+      const allTabs = await chrome.tabs.query({});
+      const targets = allTabs.filter((t) => t.audible && !t.mutedInfo?.muted && t.id != null);
+      if (targets.length === 0) {
+        return { ok: true, toast: 'No audible tabs to mute' };
+      }
+      await Promise.all(
+        targets.map((t) => chrome.tabs.update(t.id, { muted: true }).catch(() => {}))
+      );
+      const count = targets.length;
+      return {
+        ok: true,
+        toast: `Muted ${count} audible ${count === 1 ? 'tab' : 'tabs'}`
+      };
+    }
+
+    case 'OPEN_CHROME_PAGE': {
+      if (typeof url !== 'string' || !url.startsWith('chrome://')) {
+        return { ok: false, error: 'Invalid Chrome page URL' };
+      }
+      const targetKey = normalizeUrlForDedup(url);
+      const allTabs = await chrome.tabs.query({});
+      const existing = allTabs.find((t) => normalizeUrlForDedup(t.url) === targetKey);
+      if (existing?.id != null) {
+        await chrome.tabs.update(existing.id, { active: true });
+        await chrome.windows.update(existing.windowId, { focused: true }).catch(() => {});
+        return { ok: true, closePalette: true };
+      }
+      const createOpts = { url, active: true };
+      if (ctx.currentWindowId != null) createOpts.windowId = ctx.currentWindowId;
+      await chrome.tabs.create(createOpts);
+      if (ctx.currentWindowId != null) {
+        await chrome.windows.update(ctx.currentWindowId, { focused: true }).catch(() => {});
+      }
       return { ok: true, closePalette: true };
     }
 

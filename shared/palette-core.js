@@ -28,7 +28,17 @@
     sparkle: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z',
     sliders: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
     check: 'M20 6L9 17l-5-5',
-    sun: 'M12 3v2M12 19v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M3 12h2M19 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'
+    sun: 'M12 3v2M12 19v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M3 12h2M19 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+    split: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm7 0v16',
+    unsplit: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm4 8h6',
+    chevronRight: 'M9 6l6 6-6 6',
+    layers: 'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17l9 5 9-5',
+    closeRight: 'M4 6h12M4 12h12M4 18h12M20 5v14M16 9l3 3-3 3',
+    clock: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 5v5l3 2',
+    download: 'M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2',
+    bookmark: 'M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4V4z',
+    flag: 'M5 21V4m0 0h11l-2 4 2 4H5',
+    puzzle: 'M14 4a2 2 0 1 0-4 0v2H6a2 2 0 0 0-2 2v3h2a2 2 0 1 1 0 4H4v3a2 2 0 0 0 2 2h3v-2a2 2 0 1 1 4 0v2h3a2 2 0 0 0 2-2v-3h-2a2 2 0 1 1 0-4h2V8a2 2 0 0 0-2-2h-4V4z'
   };
 
   function createIcon(name) {
@@ -261,17 +271,202 @@
     flush();
   }
 
+  function normalizeUrlForDedup(rawUrl) {
+    const trimmed = (rawUrl || '').trim();
+    if (!trimmed) return '';
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        const path = parsed.pathname.replace(/\/+$/, '') || '/';
+        return `${parsed.origin}${path}${parsed.search}`;
+      }
+      return trimmed.replace(/\/+$/, '');
+    } catch {
+      return trimmed;
+    }
+  }
+
+  function extractWebDomain(rawUrl) {
+    const trimmed = (rawUrl || '').trim();
+    if (!trimmed) return null;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return null;
+      }
+      return parsed.hostname.replace(/^www\./i, '').toLowerCase();
+    } catch {
+      return null;
+    }
+  }
+
+  function countSleepableTabs(tabs) {
+    return tabs.filter((t) => !t.active && !t.pinned && !t.discarded && !t.audible).length;
+  }
+
+  function countDuplicateTabs(tabs) {
+    const groups = new Map();
+    for (const tab of tabs) {
+      const key = normalizeUrlForDedup(tab.url);
+      if (!key) continue;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(tab);
+    }
+    let count = 0;
+    for (const group of groups.values()) {
+      if (group.length < 2) continue;
+      const ranked = [...group].sort((a, b) => {
+        if (Boolean(a.active) !== Boolean(b.active)) return a.active ? -1 : 1;
+        if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+        if (Boolean(a.currentWindow) !== Boolean(b.currentWindow)) return a.currentWindow ? -1 : 1;
+        return (a.index ?? 0) - (b.index ?? 0);
+      });
+      for (let i = 1; i < ranked.length; i += 1) {
+        if (!ranked[i].pinned && !ranked[i].active) count += 1;
+      }
+    }
+    return count;
+  }
+
+  function countSameDomainTabs(tabs) {
+    const activeTab = tabs.find((t) => t.active);
+    const domain = extractWebDomain(activeTab?.url);
+    if (!domain) return { domain: null, count: 0 };
+    const count = tabs.filter((t) => !t.active && !t.pinned && extractWebDomain(t.url) === domain).length;
+    return { domain, count };
+  }
+
+  function countTabsToRight(tabs) {
+    const activeTab = tabs.find((t) => t.active);
+    if (!activeTab) return 0;
+    return tabs.filter((t) => t.currentWindow && (t.index ?? 0) > (activeTab.index ?? 0) && !t.pinned && !t.active).length;
+  }
+
+  function countAudibleUnmutedTabs(tabs) {
+    return tabs.filter((t) => t.audible && !t.muted).length;
+  }
+
+  const COMMAND_SECTIONS = ['Tab Hygiene', 'Split View', 'Tab Actions', 'Chrome Pages'];
+
   const BUILTIN_COMMANDS = [
+    // Tab Hygiene
     {
       id: 'cmd-sleep-others',
+      section: 'Tab Hygiene',
       title: 'Sleep All Other Tabs',
       subtitle: 'Discard inactive, unpinned tabs to free memory',
-      keywords: 'sleep discard suspend memory freeze inactive tabs',
+      getSubtitle: (ui) => {
+        const n = countSleepableTabs(ui.tabs);
+        return n > 0
+          ? `Sleep ${n} inactive ${n === 1 ? 'tab' : 'tabs'} · keeps active, pinned & audio`
+          : 'No eligible inactive tabs to sleep';
+      },
+      keywords: 'sleep discard suspend memory freeze inactive tabs hygiene',
       icon: 'moon',
       action: 'SLEEP_OTHER_TABS'
     },
     {
+      id: 'cmd-close-duplicates',
+      section: 'Tab Hygiene',
+      title: 'Close Duplicate Tabs',
+      subtitle: 'Close duplicate URLs · keeps active & pinned',
+      getSubtitle: (ui) => {
+        const n = countDuplicateTabs(ui.tabs);
+        return n > 0
+          ? `Close ${n} duplicate ${n === 1 ? 'tab' : 'tabs'} · keeps active & pinned`
+          : 'No duplicate tabs found';
+      },
+      keywords: 'close duplicate dedupe cleanup remove repeated tabs hygiene',
+      icon: 'layers',
+      action: 'CLOSE_DUPLICATE_TABS'
+    },
+    {
+      id: 'cmd-close-same-domain',
+      section: 'Tab Hygiene',
+      title: 'Close Tabs from Same Domain',
+      subtitle: 'Close other tabs sharing the active site · keeps pinned',
+      getSubtitle: (ui) => {
+        const { domain, count } = countSameDomainTabs(ui.tabs);
+        if (!domain) return 'Active tab has no web domain';
+        return count > 0
+          ? `Close ${count} ${domain} ${count === 1 ? 'tab' : 'tabs'} · keeps active & pinned`
+          : `No other ${domain} tabs to close`;
+      },
+      keywords: 'close same domain site host cleanup remove tabs hygiene',
+      icon: 'globe',
+      action: 'CLOSE_SAME_DOMAIN_TABS'
+    },
+    {
+      id: 'cmd-close-right',
+      section: 'Tab Hygiene',
+      title: 'Close Tabs to the Right',
+      subtitle: 'Close unpinned tabs to the right in this window',
+      getSubtitle: (ui) => {
+        const n = countTabsToRight(ui.tabs);
+        return n > 0
+          ? `Close ${n} ${n === 1 ? 'tab' : 'tabs'} to the right · keeps pinned`
+          : 'No unpinned tabs to the right';
+      },
+      keywords: 'close right cleanup remove tabs window hygiene',
+      icon: 'closeRight',
+      action: 'CLOSE_TABS_TO_RIGHT'
+    },
+    {
+      id: 'cmd-mute-all-audible',
+      section: 'Tab Hygiene',
+      title: 'Mute All Audible Tabs',
+      subtitle: 'Silence every tab currently playing audio',
+      getSubtitle: (ui) => {
+        const n = countAudibleUnmutedTabs(ui.tabs);
+        return n > 0
+          ? `Mute ${n} audible ${n === 1 ? 'tab' : 'tabs'}`
+          : 'No tabs currently playing audio';
+      },
+      keywords: 'mute silence all audio sound playing tabs hygiene',
+      icon: 'mute',
+      action: 'MUTE_ALL_AUDIBLE'
+    },
+
+    // Split View (shown only when browser supports native Split View API)
+    {
+      id: 'cmd-split-with',
+      section: 'Split View',
+      title: 'Split Current Tab with…',
+      subtitle: 'Pick another tab to place side by side',
+      keywords: 'split view side by side pair tile dual pane tab',
+      icon: 'split',
+      action: 'OPEN_SPLIT_PICKER',
+      isVisible: (ui) => Boolean(ui.capabilities?.splitView)
+    },
+    {
+      id: 'cmd-new-tab-split',
+      section: 'Split View',
+      title: 'New Tab in Split View',
+      subtitle: 'Open a new tab paired side by side with the current tab',
+      keywords: 'new split view side by side open tab',
+      icon: 'plus',
+      action: 'NEW_TAB_SPLIT',
+      isVisible: (ui) => Boolean(ui.capabilities?.splitView)
+    },
+    {
+      id: 'cmd-unsplit-current',
+      section: 'Split View',
+      title: 'Unsplit Current Tab',
+      subtitle: 'Exit side-by-side Split View for the active tab',
+      keywords: 'unsplit exit close separate split view tab',
+      icon: 'unsplit',
+      action: 'UNSPLIT_TAB',
+      isVisible: (ui) => {
+        if (!ui.capabilities?.splitView) return false;
+        const active = ui.tabs.find((t) => t.active);
+        return Boolean(active && typeof active.splitViewId === 'number' && active.splitViewId !== -1);
+      }
+    },
+
+    // Tab Actions
+    {
       id: 'cmd-new-tab',
+      section: 'Tab Actions',
       title: 'New Tab',
       subtitle: 'Open a blank tab in this window',
       keywords: 'new open create blank tab',
@@ -280,6 +475,7 @@
     },
     {
       id: 'cmd-close-current',
+      section: 'Tab Actions',
       title: 'Close Current Tab',
       subtitle: 'Close the active tab',
       keywords: 'close remove exit tab',
@@ -288,6 +484,7 @@
     },
     {
       id: 'cmd-duplicate-current',
+      section: 'Tab Actions',
       title: 'Duplicate Current Tab',
       subtitle: 'Open a copy of the active tab',
       keywords: 'duplicate clone copy tab',
@@ -296,6 +493,7 @@
     },
     {
       id: 'cmd-reload-current',
+      section: 'Tab Actions',
       title: 'Reload Current Tab',
       subtitle: 'Refresh the active page',
       keywords: 'reload refresh page tab',
@@ -304,6 +502,7 @@
     },
     {
       id: 'cmd-pin-current',
+      section: 'Tab Actions',
       title: 'Pin / Unpin Current Tab',
       subtitle: 'Toggle pin state on the active tab',
       keywords: 'pin unpin stick tab',
@@ -312,6 +511,7 @@
     },
     {
       id: 'cmd-mute-current',
+      section: 'Tab Actions',
       title: 'Mute / Unmute Current Tab',
       subtitle: 'Toggle audio on the active tab',
       keywords: 'mute unmute audio sound silence tab',
@@ -320,6 +520,7 @@
     },
     {
       id: 'cmd-copy-url',
+      section: 'Tab Actions',
       title: 'Copy Current URL',
       subtitle: 'Copy the active tab URL to clipboard',
       keywords: 'copy url link clipboard address',
@@ -328,11 +529,74 @@
     },
     {
       id: 'cmd-new-incognito',
+      section: 'Tab Actions',
       title: 'New Incognito Window',
       subtitle: 'Open a private browsing window',
       keywords: 'incognito private window new',
       icon: 'incognito',
       action: 'NEW_INCOGNITO'
+    },
+
+    // Chrome Pages
+    {
+      id: 'cmd-chrome-settings',
+      section: 'Chrome Pages',
+      title: 'Chrome Settings',
+      subtitle: 'chrome://settings',
+      keywords: 'chrome settings preferences options config',
+      icon: 'sliders',
+      action: 'OPEN_CHROME_PAGE',
+      url: 'chrome://settings'
+    },
+    {
+      id: 'cmd-chrome-extensions',
+      section: 'Chrome Pages',
+      title: 'Extensions',
+      subtitle: 'chrome://extensions',
+      keywords: 'chrome extensions addons plugins manage',
+      icon: 'puzzle',
+      action: 'OPEN_CHROME_PAGE',
+      url: 'chrome://extensions'
+    },
+    {
+      id: 'cmd-chrome-history',
+      section: 'Chrome Pages',
+      title: 'History',
+      subtitle: 'chrome://history',
+      keywords: 'chrome history recent pages',
+      icon: 'clock',
+      action: 'OPEN_CHROME_PAGE',
+      url: 'chrome://history'
+    },
+    {
+      id: 'cmd-chrome-downloads',
+      section: 'Chrome Pages',
+      title: 'Downloads',
+      subtitle: 'chrome://downloads',
+      keywords: 'chrome downloads files',
+      icon: 'download',
+      action: 'OPEN_CHROME_PAGE',
+      url: 'chrome://downloads'
+    },
+    {
+      id: 'cmd-chrome-bookmarks',
+      section: 'Chrome Pages',
+      title: 'Bookmarks',
+      subtitle: 'chrome://bookmarks',
+      keywords: 'chrome bookmarks favorites manager',
+      icon: 'bookmark',
+      action: 'OPEN_CHROME_PAGE',
+      url: 'chrome://bookmarks'
+    },
+    {
+      id: 'cmd-chrome-flags',
+      section: 'Chrome Pages',
+      title: 'Chrome Flags',
+      subtitle: 'chrome://flags',
+      keywords: 'chrome flags experiments labs',
+      icon: 'flag',
+      action: 'OPEN_CHROME_PAGE',
+      url: 'chrome://flags'
     }
   ];
 
@@ -346,6 +610,10 @@
       this.transport = transport || ((msg) => chrome.runtime.sendMessage(msg));
 
       this.tabs = [];
+      this.capabilities = { splitView: false };
+      this.commandMode = false;
+      this.subview = null;
+      this._subviewReturnCommandMode = false;
       this.dockTabs = [];
       this.dockFocused = false;
       this.dockSelectedIndex = 0;
@@ -379,14 +647,40 @@
       const header = document.createElement('div');
       header.className = 'cp-header';
 
+      const backBtn = createBackButton({
+        title: 'Back (Esc)',
+        onClick: () => {
+          this._exitSubview();
+          this.focusInput();
+        }
+      });
+      backBtn.classList.add('cp-hidden');
+
       const searchIcon = document.createElement('span');
       searchIcon.className = 'cp-search-icon';
       searchIcon.appendChild(createIcon('search'));
 
+      const modeChip = document.createElement('button');
+      modeChip.type = 'button';
+      modeChip.className = 'cp-mode-chip cp-hidden';
+      modeChip.title = 'Exit Commands mode (Esc or Backspace)';
+      modeChip.setAttribute('aria-label', 'Exit Commands mode');
+      const modeGlyph = document.createElement('span');
+      modeGlyph.className = 'cp-mode-chip-glyph';
+      modeGlyph.textContent = '>';
+      const modeText = document.createElement('span');
+      modeText.textContent = 'Commands';
+      modeChip.append(modeGlyph, modeText);
+      modeChip.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this._exitCommandMode();
+        this.focusInput();
+      });
+
       const input = document.createElement('input');
       input.className = 'cp-input';
       input.type = 'text';
-      input.placeholder = 'Search tabs, commands, or enter a URL...';
+      input.placeholder = 'Search tabs, URLs, or type > for commands...';
       input.autocomplete = 'off';
       input.spellcheck = false;
       input.setAttribute('aria-label', 'Search tabs, commands, or URL');
@@ -397,7 +691,7 @@
       clearBtn.title = 'Clear search';
       clearBtn.appendChild(createIcon('close'));
 
-      header.append(searchIcon, input, clearBtn);
+      header.append(backBtn, searchIcon, modeChip, input, clearBtn);
 
       // Results list
       const list = document.createElement('div');
@@ -467,6 +761,9 @@
         stage,
         win,
         dock,
+        backBtn,
+        searchIcon,
+        modeChip,
         input,
         clearBtn,
         list,
@@ -484,8 +781,13 @@
       const { stage, win, input, clearBtn, primaryBtn, actionsBtn } = this.dom;
 
       input.addEventListener('input', () => {
+        if (!this.subview && !this.commandMode && input.value.startsWith('>')) {
+          this.commandMode = true;
+          const stripped = input.value.slice(1).replace(/^ /, '');
+          input.value = stripped;
+        }
         this.query = input.value;
-        clearBtn.classList.toggle('cp-visible', this.query.length > 0);
+        this._syncHeaderState();
         this.closeActionPanel();
         this._setQuickActionFocus(-1);
         this._setDockFocus(false);
@@ -499,7 +801,7 @@
       clearBtn.addEventListener('click', () => {
         this.query = '';
         input.value = '';
-        clearBtn.classList.remove('cp-visible');
+        this._syncHeaderState();
         this.closeActionPanel();
         this._setQuickActionFocus(-1);
         this._setDockFocus(false);
@@ -550,10 +852,83 @@
       });
     }
 
-    async open(initialTabs = null) {
+    _syncHeaderState() {
+      const { backBtn, searchIcon, modeChip, input, clearBtn } = this.dom;
+      if (!input) return;
+
+      const inSplitPicker = this.subview === 'split-picker';
+      backBtn?.classList.toggle('cp-hidden', !inSplitPicker);
+      searchIcon?.classList.toggle('cp-hidden', inSplitPicker);
+      modeChip?.classList.toggle('cp-hidden', inSplitPicker || !this.commandMode);
+      clearBtn?.classList.toggle('cp-visible', this.query.length > 0);
+
+      if (inSplitPicker) {
+        input.placeholder = 'Pick a tab to split with...';
+      } else if (this.commandMode) {
+        input.placeholder = 'Filter commands...';
+      } else {
+        input.placeholder = 'Search tabs, URLs, or type > for commands...';
+      }
+    }
+
+    _enterSplitPicker() {
+      this._subviewReturnCommandMode = this.commandMode;
+      this.subview = 'split-picker';
       this.query = '';
       this.dom.input.value = '';
-      this.dom.clearBtn.classList.remove('cp-visible');
+      this.selectedIndex = 0;
+      this.closeActionPanel();
+      this._setQuickActionFocus(-1);
+      this._setDockFocus(false);
+      this._syncHeaderState();
+      this._computeItems();
+      this._renderList();
+      this._updateFooter();
+      this._updateDockDimState();
+      this.focusInput();
+    }
+
+    _exitSubview() {
+      if (!this.subview) return;
+      this.subview = null;
+      this.commandMode = Boolean(this._subviewReturnCommandMode);
+      this._subviewReturnCommandMode = false;
+      this.query = '';
+      this.dom.input.value = '';
+      this.selectedIndex = 0;
+      this.closeActionPanel();
+      this._setQuickActionFocus(-1);
+      this._setDockFocus(false);
+      this._syncHeaderState();
+      this._computeItems();
+      this._renderList();
+      this._updateFooter();
+      this._updateDockDimState();
+    }
+
+    _exitCommandMode() {
+      if (!this.commandMode) return;
+      this.commandMode = false;
+      this.query = '';
+      this.dom.input.value = '';
+      this.selectedIndex = 0;
+      this.closeActionPanel();
+      this._setQuickActionFocus(-1);
+      this._setDockFocus(false);
+      this._syncHeaderState();
+      this._computeItems();
+      this._renderList();
+      this._updateFooter();
+      this._updateDockDimState();
+    }
+
+    async open(initialTabs = null) {
+      this.query = '';
+      this.commandMode = false;
+      this.subview = null;
+      this._subviewReturnCommandMode = false;
+      this.dom.input.value = '';
+      this._syncHeaderState();
       this._resetDockHotState();
       this.selectedIndex = 0;
       this.quickActionIndex = -1;
@@ -577,6 +952,9 @@
     _applyTabsResponse(res) {
       this.tabs = res.tabs || [];
       this.activeTabId = res.activeTabId ?? null;
+      this.capabilities = {
+        splitView: Boolean(res.capabilities?.splitView)
+      };
       this._computeItems();
       if (this.selectedIndex >= this.items.length) {
         this.selectedIndex = Math.max(0, this.items.length - 1);
@@ -620,7 +998,8 @@
 
     _updateDockDimState() {
       if (!this.dom?.dock) return;
-      this.dom.dock.classList.toggle('cp-dock-dimmed', this.query.trim().length > 0 && !this.dockFocused);
+      const shouldDim = (this.query.trim().length > 0 || this.commandMode || this.subview !== null) && !this.dockFocused;
+      this.dom.dock.classList.toggle('cp-dock-dimmed', shouldDim);
     }
 
     _setDockFocus(focused, nextIndex = null) {
@@ -846,10 +1225,116 @@
       this._updateDockDimState();
     }
 
+    _getVisibleCommands() {
+      return BUILTIN_COMMANDS.filter((cmd) => (cmd.isVisible ? cmd.isVisible(this) : true));
+    }
+
+    _resolveCommandSubtitle(cmd) {
+      return cmd.getSubtitle ? cmd.getSubtitle(this) : cmd.subtitle;
+    }
+
     _computeItems() {
       const q = this.query.trim();
       const results = [];
 
+      // Split Picker sub-view: pick an eligible tab to pair with the active tab
+      if (this.subview === 'split-picker') {
+        const activeTab = this.tabs.find((t) => t.active);
+        const targetPinned = Boolean(activeTab?.pinned);
+        const eligible = [];
+        for (const tab of this.tabs) {
+          if (tab.active) continue;
+          if (Boolean(tab.pinned) !== targetPinned) continue;
+          const domain = formatDomain(tab.url);
+          if (!q) {
+            eligible.push({
+              kind: 'tab',
+              id: `tab-${tab.id}`,
+              tab,
+              domain,
+              score: tab.currentWindow ? 500 : 100,
+              titleIndices: [],
+              subtitleIndices: []
+            });
+          } else {
+            const titleMatch = fuzzyScore(tab.title, q);
+            const domainMatch = fuzzyScore(domain, q);
+            const urlMatch = fuzzyScore(tab.url, q);
+            const best = Math.max(
+              titleMatch ? titleMatch.score * 1.25 : 0,
+              domainMatch ? domainMatch.score * 1.1 : 0,
+              urlMatch ? urlMatch.score * 0.8 : 0
+            );
+            if (best > 0) {
+              eligible.push({
+                kind: 'tab',
+                id: `tab-${tab.id}`,
+                tab,
+                domain,
+                score: best + (tab.currentWindow ? 12 : 0),
+                titleIndices: titleMatch ? titleMatch.indices : [],
+                subtitleIndices: domainMatch ? domainMatch.indices : []
+              });
+            }
+          }
+        }
+        if (q) eligible.sort((a, b) => b.score - a.score);
+        for (const item of eligible) {
+          results.push({ ...item, section: 'Pick a Tab to Split With' });
+        }
+        this.items = results;
+        return;
+      }
+
+      // Command Mode (>): show only visible commands grouped by section
+      if (this.commandMode) {
+        const visibleCommands = this._getVisibleCommands();
+        if (!q) {
+          for (const section of COMMAND_SECTIONS) {
+            for (const cmd of visibleCommands) {
+              if (cmd.section !== section) continue;
+              results.push({
+                kind: 'command',
+                id: cmd.id,
+                command: cmd,
+                subtitle: this._resolveCommandSubtitle(cmd),
+                score: 1,
+                titleIndices: [],
+                section
+              });
+            }
+          }
+        } else {
+          const scoredCommands = [];
+          for (const cmd of visibleCommands) {
+            const titleMatch = fuzzyScore(cmd.title, q);
+            const kwMatch = fuzzyScore(cmd.keywords, q);
+            const secMatch = fuzzyScore(cmd.section || '', q);
+            const best = Math.max(
+              titleMatch ? titleMatch.score * 1.25 : 0,
+              kwMatch ? kwMatch.score * 0.9 : 0,
+              secMatch ? secMatch.score * 0.7 : 0
+            );
+            if (best > 0) {
+              scoredCommands.push({
+                kind: 'command',
+                id: cmd.id,
+                command: cmd,
+                subtitle: this._resolveCommandSubtitle(cmd),
+                score: best,
+                titleIndices: titleMatch ? titleMatch.indices : [],
+                section: 'Commands'
+              });
+            }
+          }
+          scoredCommands.sort((a, b) => b.score - a.score);
+          results.push(...scoredCommands);
+        }
+        this.items = results;
+        return;
+      }
+
+      // Normal Mode
       // 1. Open Tabs (exclude pinned tabs when query is empty — they live in the Dock)
       const scoredTabs = [];
       for (const tab of this.tabs) {
@@ -892,18 +1377,10 @@
         scoredTabs.sort((a, b) => b.score - a.score);
       }
 
-      // 2. Built-in Commands
+      // 2. Built-in Commands (shown only when actively searching in normal mode)
       const scoredCommands = [];
-      for (const cmd of BUILTIN_COMMANDS) {
-        if (!q) {
-          scoredCommands.push({
-            kind: 'command',
-            id: cmd.id,
-            command: cmd,
-            score: 1,
-            titleIndices: []
-          });
-        } else {
+      if (q) {
+        for (const cmd of this._getVisibleCommands()) {
           const titleMatch = fuzzyScore(cmd.title, q);
           const kwMatch = fuzzyScore(cmd.keywords, q);
           const best = Math.max(
@@ -915,14 +1392,12 @@
               kind: 'command',
               id: cmd.id,
               command: cmd,
+              subtitle: this._resolveCommandSubtitle(cmd),
               score: best,
               titleIndices: titleMatch ? titleMatch.indices : []
             });
           }
         }
-      }
-
-      if (q) {
         scoredCommands.sort((a, b) => b.score - a.score);
       }
 
@@ -965,8 +1440,7 @@
         results.push({ ...item, section: `Open Tabs (${scoredTabs.length})` });
       }
 
-      const visibleCommands = q ? scoredCommands : scoredCommands.slice(0, 6);
-      for (const item of visibleCommands) {
+      for (const item of scoredCommands) {
         results.push({ ...item, section: 'Commands' });
       }
 
@@ -989,10 +1463,18 @@
         empty.className = 'cp-empty';
         const title = document.createElement('div');
         title.className = 'cp-empty-title';
-        title.textContent = 'No matching tabs or commands';
         const hint = document.createElement('div');
         hint.className = 'cp-empty-hint';
-        hint.textContent = 'Type a domain to open it or press Enter to search the web.';
+        if (this.subview === 'split-picker') {
+          title.textContent = 'No eligible tabs to split with';
+          hint.textContent = 'Tabs must have the same pinned state as the active tab. Press Esc to go back.';
+        } else if (this.commandMode) {
+          title.textContent = 'No matching commands';
+          hint.textContent = 'Try another keyword or press Backspace / Esc to search tabs.';
+        } else {
+          title.textContent = 'No matching tabs or commands';
+          hint.textContent = 'Type > for commands, a domain to open it, or press Enter to search.';
+        }
         empty.append(title, hint);
         list.appendChild(empty);
         return;
@@ -1071,7 +1553,7 @@
         renderHighlightedText(subtitleEl, item.domain, item.subtitleIndices);
       } else if (item.kind === 'command') {
         renderHighlightedText(titleEl, item.command.title, item.titleIndices);
-        subtitleEl.textContent = item.command.subtitle;
+        subtitleEl.textContent = item.subtitle ?? item.command.subtitle;
       } else {
         titleEl.textContent = item.title;
         subtitleEl.textContent = item.subtitle;
@@ -1087,6 +1569,9 @@
         const { tab } = item;
         if (tab.active) {
           meta.appendChild(createPill('Active', 'active'));
+        }
+        if (typeof tab.splitViewId === 'number' && tab.splitViewId !== -1) {
+          meta.appendChild(createPill('Split', 'audio'));
         }
         if (tab.discarded) {
           meta.appendChild(createPill('Sleeping', 'sleep'));
@@ -1251,6 +1736,8 @@
         primaryLabel.textContent = focusedQuick.dataset.quickLabel;
       } else if (!item) {
         primaryLabel.textContent = 'Run';
+      } else if (this.subview === 'split-picker' && item.kind === 'tab') {
+        primaryLabel.textContent = 'Split with Tab';
       } else if (item.kind === 'tab') {
         primaryLabel.textContent = item.tab.active ? 'Stay on Tab' : 'Switch to Tab';
       } else if (item.kind === 'command') {
@@ -1304,14 +1791,48 @@
 
       if (item.kind === 'tab') {
         const { tab } = item;
-        return [
+        const activeTab = this.tabs.find((t) => t.active);
+        const canSplit = Boolean(
+          this.capabilities?.splitView
+          && !tab.active
+          && activeTab
+          && Boolean(tab.pinned) === Boolean(activeTab.pinned)
+        );
+        const isInSplit = Boolean(
+          this.capabilities?.splitView
+          && typeof tab.splitViewId === 'number'
+          && tab.splitViewId !== -1
+        );
+
+        const actions = [
           {
             id: 'switch',
             label: 'Switch to Tab',
             icon: 'arrowRight',
             shortcut: ['↵'],
             run: () => this._executeTabAction('SWITCH_TAB', tab)
-          },
+          }
+        ];
+
+        if (canSplit) {
+          actions.push({
+            id: 'split',
+            label: 'Split with Current Tab',
+            icon: 'split',
+            run: () => this._sendAction({ action: 'SPLIT_TABS', tabId: tab.id })
+          });
+        }
+
+        if (isInSplit) {
+          actions.push({
+            id: 'unsplit',
+            label: 'Unsplit Tab',
+            icon: 'unsplit',
+            run: () => this._sendAction({ action: 'UNSPLIT_TAB', tabId: tab.id })
+          });
+        }
+
+        actions.push(
           {
             id: 'sleep',
             label: tab.discarded ? 'Already Sleeping' : 'Put Tab to Sleep',
@@ -1356,7 +1877,9 @@
             danger: true,
             run: () => this._executeTabAction('CLOSE_TAB', tab)
           }
-        ];
+        );
+
+        return actions;
       }
 
       if (item.kind === 'command') {
@@ -1552,6 +2075,14 @@
     }
 
     async _runCommand(command) {
+      if (command.action === 'OPEN_SPLIT_PICKER') {
+        this._enterSplitPicker();
+        return;
+      }
+      if (command.action === 'OPEN_CHROME_PAGE') {
+        await this._sendAction({ action: 'OPEN_CHROME_PAGE', url: command.url });
+        return;
+      }
       if (command.action === 'COPY_CURRENT_URL') {
         const activeTab = this.tabs.find((t) => t.active);
         await this._copyUrl(activeTab?.url);
@@ -1570,6 +2101,11 @@
 
       const item = this._getSelectedItem();
       if (!item) return;
+
+      if (this.subview === 'split-picker' && item.kind === 'tab') {
+        await this._sendAction({ action: 'SPLIT_TABS', tabId: item.tab.id });
+        return;
+      }
 
       if (item.kind === 'tab') {
         await this._executeTabAction('SWITCH_TAB', item.tab);
@@ -1600,15 +2136,40 @@
         return;
       }
 
-      // Escape: close Action Panel first, then palette
+      // Escape: close Action Panel → exit subview → exit command mode → close palette
       if (key === 'Escape') {
         e.preventDefault();
         if (this.actionPanelOpen) {
           this.closeActionPanel();
           this.dom.input.focus();
+        } else if (this.subview) {
+          this._exitSubview();
+          this.dom.input.focus();
+        } else if (this.commandMode) {
+          this._exitCommandMode();
+          this.dom.input.focus();
         } else {
           this.onClose?.();
         }
+        return;
+      }
+
+      // Backspace on empty input exits subview or command mode
+      if (
+        key === 'Backspace'
+        && !this.actionPanelOpen
+        && this.dom.input.value === ''
+        && this.dom.input.selectionStart === 0
+        && this.dom.input.selectionEnd === 0
+        && (this.subview || this.commandMode)
+      ) {
+        e.preventDefault();
+        if (this.subview) {
+          this._exitSubview();
+        } else {
+          this._exitCommandMode();
+        }
+        this.dom.input.focus();
         return;
       }
 
@@ -1803,7 +2364,8 @@
 
   function createMockTransport(initialTabs = []) {
     let nextId = 100;
-    let tabs = initialTabs.map((t) => ({ ...t }));
+    let nextSplitId = 1;
+    let tabs = initialTabs.map((t) => ({ splitViewId: -1, ...t }));
 
     return async function mockTransport(msg) {
       if (msg.type === 'GET_TABS') {
@@ -1811,7 +2373,8 @@
         return {
           ok: true,
           tabs: tabs.map((t) => ({ ...t })),
-          activeTabId: active ? active.id : null
+          activeTabId: active ? active.id : null,
+          capabilities: { splitView: true }
         };
       }
 
@@ -1890,6 +2453,114 @@
           return { ok: true, toast: `Searching Google for "${msg.query}"` };
         case 'NEW_INCOGNITO':
           return { ok: true, toast: 'Opened Incognito window' };
+        case 'SPLIT_TABS': {
+          if (!activeTab || !target || activeTab.id === target.id) {
+            return { ok: false, error: 'Select another tab to split with' };
+          }
+          if (Boolean(activeTab.pinned) !== Boolean(target.pinned)) {
+            return { ok: false, error: 'Cannot split a pinned tab with an unpinned tab' };
+          }
+          const splitId = nextSplitId++;
+          activeTab.splitViewId = splitId;
+          target.splitViewId = splitId;
+          return { ok: true, toast: `Split with "${target.title}"` };
+        }
+        case 'NEW_TAB_SPLIT': {
+          if (!activeTab) return { ok: false, error: 'No active tab to split' };
+          const splitId = nextSplitId++;
+          activeTab.splitViewId = splitId;
+          tabs.push({
+            id: ++nextId,
+            index: tabs.length,
+            title: 'New Tab',
+            url: 'chrome://newtab',
+            active: false,
+            pinned: Boolean(activeTab.pinned),
+            audible: false,
+            muted: false,
+            discarded: false,
+            splitViewId: splitId,
+            currentWindow: true
+          });
+          return { ok: true, toast: 'Opened new tab in Split View' };
+        }
+        case 'UNSPLIT_TAB': {
+          if (!target) return { ok: false, error: 'No tab selected' };
+          const oldSplitId = target.splitViewId;
+          tabs.forEach((t) => {
+            if (oldSplitId != null && oldSplitId !== -1 && t.splitViewId === oldSplitId) {
+              t.splitViewId = -1;
+            }
+          });
+          target.splitViewId = -1;
+          return { ok: true, toast: 'Split View closed' };
+        }
+        case 'CLOSE_DUPLICATE_TABS': {
+          const groups = new Map();
+          for (const t of tabs) {
+            const key = normalizeUrlForDedup(t.url);
+            if (!key) continue;
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(t);
+          }
+          const removeIds = new Set();
+          for (const group of groups.values()) {
+            if (group.length < 2) continue;
+            const ranked = [...group].sort((a, b) => {
+              if (Boolean(a.active) !== Boolean(b.active)) return a.active ? -1 : 1;
+              if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+              if (Boolean(a.currentWindow) !== Boolean(b.currentWindow)) return a.currentWindow ? -1 : 1;
+              return (a.index ?? 0) - (b.index ?? 0);
+            });
+            for (let i = 1; i < ranked.length; i += 1) {
+              if (!ranked[i].pinned && !ranked[i].active) removeIds.add(ranked[i].id);
+            }
+          }
+          if (removeIds.size === 0) return { ok: true, toast: 'No duplicate tabs to close' };
+          tabs = tabs.filter((t) => !removeIds.has(t.id));
+          const count = removeIds.size;
+          return { ok: true, toast: `Closed ${count} duplicate ${count === 1 ? 'tab' : 'tabs'}` };
+        }
+        case 'CLOSE_SAME_DOMAIN_TABS': {
+          const domain = extractWebDomain(activeTab?.url);
+          if (!domain) return { ok: false, error: 'Active tab has no web domain' };
+          const removeIds = new Set(
+            tabs.filter((t) => !t.active && !t.pinned && extractWebDomain(t.url) === domain).map((t) => t.id)
+          );
+          if (removeIds.size === 0) return { ok: true, toast: `No other ${domain} tabs to close` };
+          tabs = tabs.filter((t) => !removeIds.has(t.id));
+          const count = removeIds.size;
+          return { ok: true, toast: `Closed ${count} ${domain} ${count === 1 ? 'tab' : 'tabs'}` };
+        }
+        case 'CLOSE_TABS_TO_RIGHT': {
+          if (!activeTab) return { ok: false, error: 'No active tab' };
+          const removeIds = new Set(
+            tabs
+              .filter((t) => t.currentWindow && (t.index ?? 0) > (activeTab.index ?? 0) && !t.pinned && !t.active)
+              .map((t) => t.id)
+          );
+          if (removeIds.size === 0) return { ok: true, toast: 'No unpinned tabs to the right' };
+          tabs = tabs.filter((t) => !removeIds.has(t.id));
+          const count = removeIds.size;
+          return { ok: true, toast: `Closed ${count} ${count === 1 ? 'tab' : 'tabs'} to the right` };
+        }
+        case 'MUTE_ALL_AUDIBLE': {
+          let count = 0;
+          tabs.forEach((t) => {
+            if (t.audible && !t.muted) {
+              t.muted = true;
+              count += 1;
+            }
+          });
+          return {
+            ok: true,
+            toast: count > 0
+              ? `Muted ${count} audible ${count === 1 ? 'tab' : 'tabs'}`
+              : 'No audible tabs to mute'
+          };
+        }
+        case 'OPEN_CHROME_PAGE':
+          return { ok: true, toast: `Opened ${msg.url}` };
         default:
           return { ok: false, error: 'Unknown action' };
       }

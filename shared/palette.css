@@ -324,6 +324,7 @@
 }
 
 .cp-clear-btn:focus-visible,
+.cp-mode-chip:focus-visible,
 .cp-quick-btn:focus-visible,
 .cp-footer-action:focus-visible,
 .cp-back-btn:focus-visible,
@@ -946,6 +947,43 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.cp-hidden {
+  display: none !important;
+}
+
+.cp-mode-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cp-space-1);
+  height: var(--cp-control-md);
+  padding: 0 var(--cp-space-2);
+  border-radius: var(--cp-radius-sm);
+  border: 1px solid var(--cp-border-subtle);
+  background: var(--cp-accent-soft);
+  color: var(--cp-accent-text);
+  font-family: var(--cp-font);
+  font-size: var(--cp-text-xs);
+  font-weight: var(--cp-weight-semibold);
+  line-height: var(--cp-leading-none);
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background var(--cp-duration-instant) ease,
+    border-color var(--cp-duration-instant) ease,
+    color var(--cp-duration-instant) ease;
+}
+
+.cp-mode-chip:hover {
+  border-color: var(--cp-accent);
+}
+
+.cp-mode-chip-glyph {
+  font-family: var(--cp-mono);
+  font-weight: var(--cp-weight-bold);
 }
 
 .cp-input {
@@ -1653,6 +1691,7 @@
   .cp-dock-label,
   .cp-dock-tab-hint .cp-kbd,
   .cp-item,
+  .cp-mode-chip,
   .cp-action-panel,
   .cp-toast,
   .cp-toggle,
