@@ -1961,6 +1961,7 @@
             id: 'split',
             label: 'Split with Current Tab',
             icon: 'split',
+            ...(isInSplit ? {} : { shortcut: [ALT_KEY, '⇧', 'S'] }),
             run: () => this._sendAction({ action: 'SPLIT_TABS', tabId: tab.id })
           });
         }
@@ -1970,6 +1971,7 @@
             id: 'unsplit',
             label: 'Unsplit Tab',
             icon: 'unsplit',
+            shortcut: [ALT_KEY, '⇧', 'S'],
             run: () => this._sendAction({ action: 'UNSPLIT_TAB', tabId: tab.id })
           });
         }
@@ -2455,7 +2457,7 @@
         return;
       }
 
-      // Complementary Tab Shortcuts (Alt+W, Alt+S, Alt+P, Alt+M, Alt+C, Alt+Shift+D)
+      // Complementary Tab Shortcuts (Alt+W, Alt+S, Alt+P, Alt+M, Alt+C, Alt+Shift+D, Alt+Shift+S)
       this._handleTabShortcut(e, mod);
     }
 
@@ -2510,6 +2512,14 @@
         if (e.repeat) return true;
         this.closeActionPanel();
         this._executeTabAction('DUPLICATE_TAB', item.tab);
+        return true;
+      } else if (code === 'KeyS') {
+        if (!this.capabilities?.splitView) return false;
+        e.preventDefault();
+        if (e.repeat) return true;
+        this.closeActionPanel();
+        const isInSplit = typeof item.tab.splitViewId === 'number' && item.tab.splitViewId !== -1;
+        this._sendAction({ action: isInSplit ? 'UNSPLIT_TAB' : 'SPLIT_TABS', tabId: item.tab.id });
         return true;
       }
 

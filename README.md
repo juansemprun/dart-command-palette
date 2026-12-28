@@ -123,6 +123,7 @@ git clone https://github.com/juansemprun/dart-command-palette.git
 | `Alt+M` (`⌥+M`) | Mute / Unmute highlighted tab |
 | `Alt+C` (`⌥+C`) | Copy highlighted tab URL |
 | `Alt+Shift+D` (`⌥+⇧+D`) | Duplicate highlighted tab |
+| `Alt+Shift+S` (`⌥+⇧+S`) | Split with current tab / Unsplit tab *(when Chrome Split View is supported)* |
 | `Esc` | Close Action Panel or close palette |
 
 ---
