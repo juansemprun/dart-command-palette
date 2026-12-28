@@ -92,57 +92,58 @@
   --cp-duration-normal: 160ms;
   --cp-duration-enter: 220ms;
 
-  /* Surfaces (Dark — Charcoal Glass) */
-  --cp-backdrop: rgba(8, 10, 14, 0.46);
-  --cp-surface: rgba(24, 25, 30, 0.88);
-  --cp-surface-elevated: rgba(34, 36, 44, 0.96);
-  --cp-surface-footer: rgba(18, 19, 24, 0.72);
-  --cp-surface-solid: #18191e;
-  --cp-surface-elevated-solid: #22242c;
-  --cp-surface-footer-solid: #121318;
+  /* Surfaces — single-source light-dark(light, dark) tokens */
+  --cp-backdrop: light-dark(rgba(15, 23, 42, 0.26), rgba(8, 10, 14, 0.46));
+  --cp-surface: light-dark(rgba(250, 250, 252, 0.88), rgba(24, 25, 30, 0.88));
+  --cp-surface-elevated: light-dark(rgba(255, 255, 255, 0.96), rgba(34, 36, 44, 0.96));
+  --cp-surface-footer: light-dark(rgba(242, 243, 247, 0.78), rgba(18, 19, 24, 0.72));
+  --cp-surface-solid: light-dark(#fafafc, #18191e);
+  --cp-surface-elevated-solid: light-dark(#ffffff, #22242c);
+  --cp-surface-footer-solid: light-dark(#f2f3f7, #121318);
 
   /* Borders & Specular Rim */
-  --cp-border: rgba(255, 255, 255, 0.11);
-  --cp-border-subtle: rgba(255, 255, 255, 0.065);
-  --cp-inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --cp-border: light-dark(rgba(15, 23, 42, 0.11), rgba(255, 255, 255, 0.11));
+  --cp-border-subtle: light-dark(rgba(15, 23, 42, 0.07), rgba(255, 255, 255, 0.065));
+  --cp-inner-glow: inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.09));
 
   /* Foreground / Text Hierarchy */
-  --cp-text: #f4f5f7;
-  --cp-text-secondary: rgba(244, 245, 247, 0.56);
-  --cp-text-muted: rgba(244, 245, 247, 0.36);
+  --cp-text: light-dark(#111827, #f4f5f7);
+  --cp-text-secondary: light-dark(rgba(17, 24, 39, 0.68), rgba(244, 245, 247, 0.62));
+  --cp-text-muted: light-dark(rgba(17, 24, 39, 0.60), rgba(244, 245, 247, 0.50));
 
   /* Interactive States */
-  --cp-row-hover: rgba(255, 255, 255, 0.055);
-  --cp-row-selected: rgba(255, 255, 255, 0.105);
-  --cp-row-selected-border: rgba(255, 255, 255, 0.08);
-  --cp-control-bg: rgba(255, 255, 255, 0.075);
-  --cp-control-hover: rgba(255, 255, 255, 0.13);
-  --cp-toggle-track: rgba(255, 255, 255, 0.16);
+  --cp-row-hover: light-dark(rgba(15, 23, 42, 0.045), rgba(255, 255, 255, 0.055));
+  --cp-row-selected: light-dark(rgba(15, 23, 42, 0.085), rgba(255, 255, 255, 0.105));
+  --cp-row-selected-border: light-dark(rgba(15, 23, 42, 0.06), rgba(255, 255, 255, 0.08));
+  --cp-control-bg: light-dark(rgba(15, 23, 42, 0.055), rgba(255, 255, 255, 0.075));
+  --cp-control-hover: light-dark(rgba(15, 23, 42, 0.1), rgba(255, 255, 255, 0.13));
+  --cp-toggle-track: light-dark(rgba(15, 23, 42, 0.18), rgba(255, 255, 255, 0.16));
   --cp-toggle-thumb: #ffffff;
-  --cp-focus-ring: 0 0 0 2px rgba(255, 99, 99, 0.55);
+  --cp-focus-ring: 0 0 0 2px light-dark(rgba(225, 29, 72, 0.45), rgba(255, 99, 99, 0.55));
 
-  /* Brand Accent (Raycast Coral) */
-  --cp-accent: #ff6363;
-  --cp-accent-soft: rgba(255, 99, 99, 0.16);
-  --cp-accent-text: #ff8585;
-  --cp-accent-on: #ffffff;
+  /* Brand Accent (Coral / Rose) */
+  --cp-accent: light-dark(#e11d48, #ff6363);
+  --cp-accent-soft: light-dark(rgba(225, 29, 72, 0.11), rgba(255, 99, 99, 0.16));
+  --cp-accent-border: light-dark(rgba(225, 29, 72, 0.32), rgba(255, 99, 99, 0.32));
+  --cp-accent-text: light-dark(#be123c, #ff8585);
+  --cp-accent-on: light-dark(#ffffff, #111827);
 
   /* Semantic Status Palette */
-  --cp-blue: #60a5fa;
-  --cp-blue-soft: rgba(96, 165, 250, 0.16);
-  --cp-purple: #c084fc;
-  --cp-purple-soft: rgba(192, 132, 252, 0.15);
-  --cp-green: #4ade80;
-  --cp-green-soft: rgba(74, 222, 128, 0.15);
-  --cp-amber: #fbbf24;
-  --cp-amber-soft: rgba(251, 191, 36, 0.15);
-  --cp-danger: #f87171;
-  --cp-danger-soft: rgba(248, 113, 113, 0.16);
+  --cp-blue: light-dark(#2563eb, #60a5fa);
+  --cp-blue-soft: light-dark(rgba(37, 99, 235, 0.11), rgba(96, 165, 250, 0.16));
+  --cp-purple: light-dark(#7c3aed, #c084fc);
+  --cp-purple-soft: light-dark(rgba(124, 58, 237, 0.11), rgba(192, 132, 252, 0.15));
+  --cp-green: light-dark(#16a34a, #4ade80);
+  --cp-green-soft: light-dark(rgba(22, 163, 74, 0.11), rgba(74, 222, 128, 0.15));
+  --cp-amber: light-dark(#d97706, #fbbf24);
+  --cp-amber-soft: light-dark(rgba(217, 119, 6, 0.12), rgba(251, 191, 36, 0.15));
+  --cp-danger: light-dark(#dc2626, #f87171);
+  --cp-danger-soft: light-dark(rgba(220, 38, 38, 0.11), rgba(248, 113, 113, 0.16));
 
   /* Keycaps */
-  --cp-kbd-bg: rgba(255, 255, 255, 0.075);
-  --cp-kbd-border: rgba(255, 255, 255, 0.12);
-  --cp-kbd-text: rgba(244, 245, 247, 0.72);
+  --cp-kbd-bg: light-dark(rgba(15, 23, 42, 0.055), rgba(255, 255, 255, 0.075));
+  --cp-kbd-border: light-dark(rgba(15, 23, 42, 0.12), rgba(255, 255, 255, 0.12));
+  --cp-kbd-text: light-dark(rgba(17, 24, 39, 0.68), rgba(244, 245, 247, 0.72));
 
   /* Elevation Shadows */
   --cp-shadow:
@@ -155,14 +156,14 @@
     0 0 0 1px rgba(255, 255, 255, 0.12);
 
   /* Scrollbar */
-  --cp-scrollbar: rgba(255, 255, 255, 0.14);
-  --cp-scrollbar-hover: rgba(255, 255, 255, 0.24);
+  --cp-scrollbar: light-dark(rgba(15, 23, 42, 0.14), rgba(255, 255, 255, 0.14));
+  --cp-scrollbar-hover: light-dark(rgba(15, 23, 42, 0.26), rgba(255, 255, 255, 0.24));
 }
 
 /* --------------------------------------------------------------------------
    2. THEME OVERRIDES — Light Theme (Frosted Alabaster Glass)
-   Applied automatically via prefers-color-scheme unless forced to dark,
-   or explicitly via [data-theme="light"] on host, root, or container.
+   Switches color-scheme (driving all light-dark() tokens above) and
+   overrides elevation shadows with distinct radii for light mode.
    -------------------------------------------------------------------------- */
 
 @media (prefers-color-scheme: light) {
@@ -170,51 +171,6 @@
   :root:not([data-theme="dark"]) {
     color-scheme: light;
     --cp-color-scheme: light;
-
-    --cp-backdrop: rgba(15, 23, 42, 0.26);
-    --cp-surface: rgba(250, 250, 252, 0.88);
-    --cp-surface-elevated: rgba(255, 255, 255, 0.96);
-    --cp-surface-footer: rgba(242, 243, 247, 0.78);
-    --cp-surface-solid: #fafafc;
-    --cp-surface-elevated-solid: #ffffff;
-    --cp-surface-footer-solid: #f2f3f7;
-
-    --cp-border: rgba(15, 23, 42, 0.11);
-    --cp-border-subtle: rgba(15, 23, 42, 0.07);
-    --cp-inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-
-    --cp-text: #111827;
-    --cp-text-secondary: rgba(17, 24, 39, 0.58);
-    --cp-text-muted: rgba(17, 24, 39, 0.38);
-
-    --cp-row-hover: rgba(15, 23, 42, 0.045);
-    --cp-row-selected: rgba(15, 23, 42, 0.085);
-    --cp-row-selected-border: rgba(15, 23, 42, 0.06);
-    --cp-control-bg: rgba(15, 23, 42, 0.055);
-    --cp-control-hover: rgba(15, 23, 42, 0.1);
-    --cp-toggle-track: rgba(15, 23, 42, 0.18);
-    --cp-toggle-thumb: #ffffff;
-    --cp-focus-ring: 0 0 0 2px rgba(225, 29, 72, 0.45);
-
-    --cp-accent: #e11d48;
-    --cp-accent-soft: rgba(225, 29, 72, 0.11);
-    --cp-accent-text: #be123c;
-    --cp-accent-on: #ffffff;
-
-    --cp-blue: #2563eb;
-    --cp-blue-soft: rgba(37, 99, 235, 0.11);
-    --cp-purple: #7c3aed;
-    --cp-purple-soft: rgba(124, 58, 237, 0.11);
-    --cp-green: #16a34a;
-    --cp-green-soft: rgba(22, 163, 74, 0.11);
-    --cp-amber: #d97706;
-    --cp-amber-soft: rgba(217, 119, 6, 0.12);
-    --cp-danger: #dc2626;
-    --cp-danger-soft: rgba(220, 38, 38, 0.11);
-
-    --cp-kbd-bg: rgba(15, 23, 42, 0.055);
-    --cp-kbd-border: rgba(15, 23, 42, 0.12);
-    --cp-kbd-text: rgba(17, 24, 39, 0.68);
 
     --cp-shadow:
       0 24px 60px -12px rgba(15, 23, 42, 0.24),
@@ -224,9 +180,6 @@
       0 16px 36px -8px rgba(15, 23, 42, 0.22),
       0 4px 12px -2px rgba(15, 23, 42, 0.1),
       0 0 0 1px rgba(15, 23, 42, 0.09);
-
-    --cp-scrollbar: rgba(15, 23, 42, 0.14);
-    --cp-scrollbar-hover: rgba(15, 23, 42, 0.26);
   }
 }
 
@@ -236,51 +189,6 @@
   color-scheme: light;
   --cp-color-scheme: light;
 
-  --cp-backdrop: rgba(15, 23, 42, 0.26);
-  --cp-surface: rgba(250, 250, 252, 0.88);
-  --cp-surface-elevated: rgba(255, 255, 255, 0.96);
-  --cp-surface-footer: rgba(242, 243, 247, 0.78);
-  --cp-surface-solid: #fafafc;
-  --cp-surface-elevated-solid: #ffffff;
-  --cp-surface-footer-solid: #f2f3f7;
-
-  --cp-border: rgba(15, 23, 42, 0.11);
-  --cp-border-subtle: rgba(15, 23, 42, 0.07);
-  --cp-inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-
-  --cp-text: #111827;
-  --cp-text-secondary: rgba(17, 24, 39, 0.58);
-  --cp-text-muted: rgba(17, 24, 39, 0.38);
-
-  --cp-row-hover: rgba(15, 23, 42, 0.045);
-  --cp-row-selected: rgba(15, 23, 42, 0.085);
-  --cp-row-selected-border: rgba(15, 23, 42, 0.06);
-  --cp-control-bg: rgba(15, 23, 42, 0.055);
-  --cp-control-hover: rgba(15, 23, 42, 0.1);
-  --cp-toggle-track: rgba(15, 23, 42, 0.18);
-  --cp-toggle-thumb: #ffffff;
-  --cp-focus-ring: 0 0 0 2px rgba(225, 29, 72, 0.45);
-
-  --cp-accent: #e11d48;
-  --cp-accent-soft: rgba(225, 29, 72, 0.11);
-  --cp-accent-text: #be123c;
-  --cp-accent-on: #ffffff;
-
-  --cp-blue: #2563eb;
-  --cp-blue-soft: rgba(37, 99, 235, 0.11);
-  --cp-purple: #7c3aed;
-  --cp-purple-soft: rgba(124, 58, 237, 0.11);
-  --cp-green: #16a34a;
-  --cp-green-soft: rgba(22, 163, 74, 0.11);
-  --cp-amber: #d97706;
-  --cp-amber-soft: rgba(217, 119, 6, 0.12);
-  --cp-danger: #dc2626;
-  --cp-danger-soft: rgba(220, 38, 38, 0.11);
-
-  --cp-kbd-bg: rgba(15, 23, 42, 0.055);
-  --cp-kbd-border: rgba(15, 23, 42, 0.12);
-  --cp-kbd-text: rgba(17, 24, 39, 0.68);
-
   --cp-shadow:
     0 24px 60px -12px rgba(15, 23, 42, 0.24),
     0 8px 20px -6px rgba(15, 23, 42, 0.12),
@@ -289,9 +197,6 @@
     0 16px 36px -8px rgba(15, 23, 42, 0.22),
     0 4px 12px -2px rgba(15, 23, 42, 0.1),
     0 0 0 1px rgba(15, 23, 42, 0.09);
-
-  --cp-scrollbar: rgba(15, 23, 42, 0.14);
-  --cp-scrollbar-hover: rgba(15, 23, 42, 0.26);
 }
 
 /* --------------------------------------------------------------------------
@@ -309,6 +214,7 @@
     --cp-blur-backdrop: 0px;
     --cp-blur-surface: 0px;
   }
+
 }
 
 /* --------------------------------------------------------------------------
@@ -546,7 +452,7 @@
 
 .cp-chip.cp-chip-active {
   background: var(--cp-accent-soft);
-  border-color: rgba(255, 99, 99, 0.32);
+  border-color: var(--cp-accent-border);
   color: var(--cp-accent-text);
 }
 
@@ -871,6 +777,7 @@
   opacity: 1;
   transform: translateY(0) scale(1);
 }
+
 
 .cp-backdrop.cp-closing .cp-window {
   opacity: 0;
