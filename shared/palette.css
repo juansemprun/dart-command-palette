@@ -215,6 +215,13 @@
     --cp-blur-surface: 0px;
   }
 
+  .cp-backdrop,
+  .cp-window,
+  .cp-action-panel,
+  .cp-dock {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -241,12 +248,30 @@
 .cp-dock-tab-hint:focus-visible,
 .cp-dock-page-btn:focus-visible,
 .cp-dock-item:focus-visible .cp-dock-tile {
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 1px;
   box-shadow: var(--cp-focus-ring);
 }
 
 .cp-dock-item:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
+}
+
+@media (forced-colors: active) {
+  .cp-clear-btn:focus-visible,
+  .cp-mode-chip:focus-visible,
+  .cp-quick-btn:focus-visible,
+  .cp-footer-action:focus-visible,
+  .cp-back-btn:focus-visible,
+  .cp-chip:focus-visible,
+  .cp-btn:focus-visible,
+  .cp-toggle:focus-visible,
+  .cp-select:focus-visible,
+  .cp-dock-tab-hint:focus-visible,
+  .cp-dock-page-btn:focus-visible,
+  .cp-dock-item:focus-visible .cp-dock-tile {
+    outline-color: Highlight;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -916,8 +941,8 @@
   display: none;
   align-items: center;
   justify-content: center;
-  width: var(--cp-control-sm);
-  height: var(--cp-control-sm);
+  width: var(--cp-control-md);
+  height: var(--cp-control-md);
   border-radius: var(--cp-radius-sm);
   border: none;
   background: var(--cp-kbd-bg);
@@ -1702,6 +1727,15 @@
   .cp-item,
   .cp-mode-chip,
   .cp-action-panel,
+  .cp-action-row,
+  .cp-btn,
+  .cp-chip,
+  .cp-back-btn,
+  .cp-clear-btn,
+  .cp-footer-action,
+  .cp-quick-btn,
+  .cp-setting-row,
+  .cp-select,
   .cp-toast,
   .cp-toggle,
   .cp-toggle-thumb {
